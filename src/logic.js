@@ -5,6 +5,9 @@
 export const ROOM = { half: 5, h: 5.5 }; // h is set per scene
 const EPS = 0.02;
 
+/** The room sign and its wall hang outside the room, so they never get in the way of anything. */
+export const isLoose = (def) => def.kind === 'sign' || def.kind === 'spot';
+
 export const dims = (def, r) => (r % 2 ? [def.size[2], def.size[1], def.size[0]] : def.size);
 
 export const rotXZ = (x, z, r) => [[x, z], [z, -x], [-x, -z], [-z, x]][((r % 4) + 4) % 4];
@@ -59,14 +62,14 @@ export const ridersAt = (base, rels) => rels.map((q) => {
 
 export function isLegal(defs, p, others) {
   const def = defs[p.id];
-  if (def.kind === 'sign') return true;
+  if (isLoose(def)) return true;
   const box = aabb(def, p);
   if (!inRoom(box)) return false;
   // A host and its riders may share space: standing on or inside it is the point.
   return others.every((o) => {
     if (o.uid === p.parent || (o.parent !== null && o.parent === p.uid)) return true;
     const od = defs[o.id];
-    if (od.kind === 'sign') return true;
+    if (isLoose(od)) return true;
     if ((def.kind === 'rug') !== (od.kind === 'rug')) return true;
     return !overlap(box, aabb(od, o));
   });
@@ -142,14 +145,21 @@ export function placeByRay(defs, p, ray, others, rels = [], { auto = false } = {
   return onSurface(defs, def, { ...p, r }, support, x, z, others, rels, def.kind === 'small' ? 0.6 : 1.25);
 }
 
-/** A sign floats in front of the room, so its x and y are measured on the screen, in room units from the middle of the
-    room. It touches nothing. It starts in the empty corner to the left, below the floor's edge. */
-export const signSpot = (def) => ({ x: -7.35 + def.size[0] / 2, y: -4.35 - (ROOM.h / 2 - 0.4) * 0.85, z: 0, r: 0, parent: null, ok: true });
+/** Where the sign wall (porch.js) is attached: below the floor's front-left edge. It can be taken off and moved about in
+    its own upright plane, so its z never changes. */
+export const SPOT = { x: -1.25, y: -2.95, z: 5.75 };
+/** Where the sign hangs when its wall is attached. A sign on the wall has the wall as its parent and moves with it. */
+export const DOCK = { x: -1.65, y: -2.6, z: 5.32 };
+export const hungOn = (spot) => ({ x: spot.x + DOCK.x - SPOT.x, y: spot.y + DOCK.y - SPOT.y, z: spot.z + DOCK.z - SPOT.z, r: 0, parent: spot.uid });
+/** A sign without a wall (no parent) floats in front of the room: x and y are measured on the screen, in room units from
+    the middle of the room, and z is 0. This is where it starts. */
+export const floating = () => ({ x: -4.7, y: -4.35 - (ROOM.h / 2 - 0.4) * 0.85, z: 0, r: 0, parent: null });
 
 /** Find any sensible free spot (used when a tray card is clicked instead of dragged). */
 export function autoPlace(defs, p, others) {
   const def = defs[p.id];
-  if (def.kind === 'sign') return { ...p, ...signSpot(def) };
+  if (def.kind === 'spot') return { ...p, ...SPOT, r: 0, parent: null, ok: true };
+  if (def.kind === 'sign') { const spot = others.find((o) => defs[o.id].kind === 'spot'); return { ...p, ...(spot ? hungOn(spot) : floating()), ok: true }; }
   const H = ROOM.half;
   const tries = [];
   if (def.kind === 'wall') {

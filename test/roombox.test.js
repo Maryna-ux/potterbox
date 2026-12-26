@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SCENES, DEFS } from '../src/scenes/index.js';
-import { ROOM, isLegal, expandLayout, placeByRay, autoPlace, relativeTo, ridersAt, surfacesOf, dims } from '../src/logic.js';
+import { ROOM, DOCK, SPOT, isLegal, expandLayout, placeByRay, autoPlace, relativeTo, ridersAt, descendants, surfacesOf, dims } from '../src/logic.js';
 
 const item = (id, x, z, r = 0, extra = {}) => ({ uid: id, id, x, y: 0, z, r, parent: null, on: false, ...extra });
 // A ray parallel to the game camera's view, passing through a given point.
@@ -53,12 +53,13 @@ for (const scene of SCENES) {
   test(`${scene.id}: the room sign is a bonus that gets in nobody's way`, () => {
     ROOM.h = scene.height;
     const signs = scene.catalog.filter((d) => d.optional), all = expandLayout(DEFS, scene.example);
-    assert.equal(signs.length, 1);
-    assert.ok(!all.some((i) => i.id === signs[0].id), 'hanging it is up to the player');
-    assert.equal(scene.total, scene.catalog.reduce((n, d) => n + d.count, 0) - 1);
+    assert.deepEqual(signs.map((d) => d.kind), ['sign', 'spot']);
+    assert.ok(!all.some((i) => DEFS[i.id].optional), 'hanging it is up to the player');
+    assert.equal(scene.total, scene.catalog.reduce((n, d) => n + d.count, 0) - 2);
+    const spot = autoPlace(DEFS, { uid: 998, id: signs[1].id, x: 0, y: 0, z: 0, r: 0, parent: null }, all); all.push(spot);
     const sign = autoPlace(DEFS, { uid: 999, id: signs[0].id, x: 0, y: 0, z: 0, r: 0, parent: null }, all);
     ROOM.h = 5.5;
-    assert.ok(sign.ok && [sign.x, sign.y].every(Number.isFinite));
+    assert.ok(sign.ok); assert.ok(['x', 'y', 'z'].every((k) => Math.abs(sign[k] - DOCK[k]) < 1e-9), 'it goes to its own place');
     ROOM.h = scene.height;
     assert.ok(all.every((i) => isLegal(DEFS, i, [sign])));
     ROOM.h = 5.5;
@@ -127,4 +128,25 @@ test('music: every bar lasts three beats and uses known chords and notes', async
 test('every scene has an icon', async () => {
   const [{ SCENES }, { ICONS }] = await Promise.all([import('../src/scenes/index.js'), import('../src/scenes/icons.js')]);
   assert.deepEqual(Object.keys(ICONS).sort(), SCENES.map((s) => s.id).sort());
+});
+
+test('every scene has a wall for its sign, dressed with its own things', async () => {
+  const { PORCHES } = await import('../src/porch.js');
+  for (const s of SCENES) {
+    assert.ok(PORCHES[s.id].props.every(([id]) => s.catalog.some((d) => d.id === id)), `${s.id}: foreign things`);
+    const g = new THREE.Group(), p = {}, def = DEFS[`spot_${s.id}`]; def.build(g, p); g.position.set(SPOT.x, SPOT.y, SPOT.z);
+    const b = new THREE.Box3().setFromObject(g, true);
+    for (let t = 0; t < 6; t += 0.7) def.tick(p, t, 0);
+    assert.ok(b.max.y < 0.05, `${s.id}: rises above the floor (${b.max.y.toFixed(2)})`);
+    assert.ok(b.min.x > -5.3 && b.max.x < 2.8 && b.max.z < 6.7, `${s.id}: too wide (${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)}, z ${b.max.z.toFixed(2)})`);
+  }
+});
+
+test('the sign hangs on its wall, travels with it, and floats without it', () => {
+  const blank = { x: 0, y: 0, z: 0, r: 0, parent: null };
+  const spot = { ...autoPlace(DEFS, { uid: 1, id: 'spot_office', ...blank }, []) }, sign = autoPlace(DEFS, { uid: 2, id: 'sign_office', ...blank }, [spot]);
+  assert.equal(sign.parent, 1); assert.deepEqual(descendants([spot, sign], 1), [sign]);
+  const [moved] = ridersAt({ ...spot, x: spot.x + 3, y: spot.y + 1 }, relativeTo(spot, [sign]));
+  assert.ok(Math.abs(moved.x - DOCK.x - 3) < 1e-9 && Math.abs(moved.y - DOCK.y - 1) < 1e-9 && Math.abs(moved.z - DOCK.z) < 1e-9);
+  const free = autoPlace(DEFS, { uid: 3, id: 'sign_office', ...blank }, []); assert.equal(free.parent, null); assert.equal(free.z, 0);
 });

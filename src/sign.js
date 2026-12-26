@@ -53,14 +53,15 @@ function face(text, w, h) {
   return m;
 }
 
-/** A catalogue entry for a scene. It hangs in front of the room and always faces the player; see `kind: 'sign'` in logic.js. */
+/** A catalogue entry for a scene. It hangs on the scene's sign wall (porch.js) or floats; see DOCK in logic.js. */
 export function roomSign(scene, text, [w, h] = [5.3, 2.2]) {
-  let panel;
+  let panel, side;
   return {
     id: `sign_${scene}`, name: 'Room sign', cat: 'sign', kind: 'sign', size: [w, h, 0.2], optional: true, act: ['Sparkle', 'Stop sparkling'],
     build(g, p) {
       panel ||= new THREE.Mesh(new THREE.PlaneGeometry(w, h), face(text, w, h));
-      const q = panel.clone(); q.position.y = h / 2; g.add(q);
+      side ||= Object.assign(panel.material.clone(), { color: new THREE.Color('#9a7648') });
+      for (const z of [-0.12, -0.09, -0.06, -0.03, 0]) { const q = panel.clone(); if (z) q.material = side; q.position.set(0, h / 2, z); q.renderOrder = 3 + z; g.add(q); } // thick, like cut wood
       p.s = Array.from({ length: 9 }, (_, i) => ball(g, 0.04, 0, h / 2, 0.05, i % 2 ? '#fff6c4' : '#ffffff', { unlit: true, glow: 1, shadow: false }));
     },
     tick(p, t, k) {
