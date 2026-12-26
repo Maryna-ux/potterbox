@@ -3,32 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Roombox</title>
+  <title>Potterbox</title>
   <meta name="description" content="Furnish ten cosy isometric 3D rooms from the wizarding world. A free fan-made browser game.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Roombox">
+  <meta property="og:title" content="Potterbox">
   <meta property="og:description" content="Furnish ten cosy isometric 3D rooms from the wizarding world, in your browser.">
   <meta property="og:url" content="https://maryna-ux.github.io/potterbox/">
   <meta property="og:image" content="https://maryna-ux.github.io/potterbox/preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <script type="module" crossorigin src="./assets/index-BO4Q0DnC.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Bctzefc6.css">
+  <script type="module" crossorigin src="./assets/index-n2bvRakS.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DRxK4638.css">
 </head>
 <body>
+  <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="stage" aria-label="Isometric room. Drag things from the box into the room."></canvas>
   <header>
-    <h1>Roombox</h1>
+    <h1>
+      <!-- One word drawn four times: cream edge, raised side, green stroke, gold face. -->
+      <svg viewBox="0 0 358 96" role="img" aria-label="Potterbox">
+        <defs>
+          <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="74"><stop offset="0" stop-color="#fff0a6"/><stop offset=".45" stop-color="#ffcf47"/><stop offset="1" stop-color="#f59a23"/></linearGradient>
+          <g id="word"><text><tspan x="16" y="70" rotate="-7" font-size="72">P</tspan><tspan x="62.8" y="71" rotate="4">o</tspan><tspan x="101.3" y="67" rotate="-5">t</tspan><tspan x="132" y="71" rotate="5">t</tspan><tspan x="162.7" y="68" rotate="-4">e</tspan><tspan x="199.8" y="71" rotate="5">r</tspan><tspan x="230.7" y="68" rotate="-4">b</tspan><tspan x="268.9" y="71" rotate="5">o</tspan><tspan x="307.4" y="68" rotate="-6">x</tspan></text><path d="M150 7Q151.8 15.2 160 17Q151.8 18.8 150 27Q148.2 18.8 140 17Q148.2 15.2 150 7zM296 9Q297.4 15.6 304 17Q297.4 18.4 296 25Q294.6 18.4 288 17Q294.6 15.6 296 9z"/></g>
+        </defs>
+        <use href="#word" class="edge" y="3"/><use href="#word" class="side" y="5"/><use href="#word" class="line"/><use href="#word" class="face"/>
+      </svg>
+    </h1>
     <p id="progress" role="status"></p>
     <div id="scenes" role="group" aria-label="Choose a scene"></div>
   </header>
   <nav id="tools" aria-label="Room tools">
     <button id="undo" title="Undo (Ctrl/Cmd+Z)">Undo</button>
     <button id="night" aria-pressed="false">Night</button>
-    <button id="sound" aria-pressed="true">Sound</button>
+    <button id="music" aria-pressed="false" title="Music is off. Click to play">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.500 9.500z" fill="currentColor"/><path class="off" d="m16.500 9.500 5 5m0-5-5 5"/><path class="on" d="M15.800 9a4.500 4.500 0 0 1 0 6M18.500 6a8.500 8.500 0 0 1 0 12"/></svg>
+      Music
+    </button>
+    <button id="sound" aria-pressed="true" title="Sound effects">Sound</button>
     <button id="photo">Save photo</button>
     <button id="clear">Empty room</button>
-    <button id="decorate" class="primary">Decorate for me</button>
+    <button id="decorate" class="primary">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M3.500 20.500 13 11" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/><path d="M16.500 1.500 18 6l4.500 1.500L18 9l-1.500 4.500L15 9l-4.500-1.500L15 6z"/><path d="m7 2 .9 2.600 2.600.9-2.600.9L7 9l-.9-2.600-2.600-.9 2.600-.9zM19.500 14.500l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z"/></svg>
+      Decorate for me
+    </button>
     <a id="github" href="https://github.com/Maryna-ux/potterbox" target="_blank" rel="noopener noreferrer" aria-label="GitHub (opens in a new tab)">
       <svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
       GitHub
