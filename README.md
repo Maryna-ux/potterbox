@@ -16,7 +16,7 @@ Pick a scene, drag things out of the moving box and arrange the room however you
 
 490 things to place across ten scenes:
 
-- Mandrake lesson
+- Mandrake potting
 - Hogwarts staircase
 - The Burrow
 - Hagrid's hut
@@ -60,7 +60,7 @@ npm test         # placement rules, model sizes, example layouts
 [Three.js](https://threejs.org) for 3D and [Vite](https://vite.dev) for building. Every model is made in code, with no downloaded 3D files.
 
 - `src/scenes/`: one file per scene. Add an entry with a size, kind and `build` and it appears in the box.
-- `src/scenes/index.js`: the list of scenes. A new one also needs a shell in `src/room.js` and a picture in `src/scenes/icons.js`.
+- `src/scenes/index.js`: the list of scenes. A new one also needs a shell in `src/room.js`.
 - `src/people.js`: characters, owls and house crests.
 - `src/kit.js`: modelling primitives and palette.
 - `src/logic.js`: placement, collision and stacking rules, with no rendering.

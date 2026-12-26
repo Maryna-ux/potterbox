@@ -26,6 +26,30 @@ function walls(g, build) {
 const slab = (w, off, h, y, colour, o = {}) => box(w, 2 * H + T, h, T, off, y, -H - T / 2, colour, { r: 0.02, rough: 0.95, ...o });
 const trim = (w, off, y, colour) => box(w, 2 * H + T + 0.02, 0.1, T + 0.04, off, y, -H - T / 2, colour, { r: 0.03 });
 
+/** Timber arches along a 10 unit wall: two pointed ribs pierced with round holes, and rings filling the gaps between them.
+    Drawn from y = 0, where the ribs spring; about 4.1 tall. */
+let archGeo;
+function arches() {
+  if (archGeo) return archGeo;
+  const R = 4.45, B = 0.36, TOP = 64, shapes = [], a = Math.PI / 180, at = (cx, k, r, t) => new THREE.Vector2(cx + k * (r * Math.cos(t * a) - (R - H / 2)), r * Math.sin(t * a));
+  const hole = (x, y, r) => new THREE.Path().absarc(x, y, r, 0, Math.PI * 2, true);
+  for (const cx of [-H / 2, H / 2]) {
+    const pts = [], inner = Math.acos((R - H / 2) / (R - B)) / a, outer = Math.acos((R - H / 2) / R) / a, N = 22;
+    for (let i = 0; i <= N; i++) pts.push(at(cx, -1, R, outer * i / N)); for (let i = N - 1; i >= 0; i--) pts.push(at(cx, 1, R, outer * i / N));
+    for (let i = 0; i <= N; i++) pts.push(at(cx, 1, R - B, inner * i / N)); for (let i = N - 1; i >= 0; i--) pts.push(at(cx, -1, R - B, inner * i / N));
+    const s = new THREE.Shape(pts);
+    for (const k of [-1, 1]) [7, 15, 23, 31, 39, 47, 54.5].forEach((t, i) => { const p = at(cx, k, R - B / 2, t); s.holes.push(hole(p.x, p.y, i % 2 ? 0.065 : 0.1)); });
+    shapes.push(s);
+  }
+  // the largest circle that touches both ribs and the top beam, and a smaller one under it; cut in half at the corners
+  for (const [y, r, b] of [[3.1, 0.99, 0.17], [1.78, 0.35, 0.1]]) {
+    const s = new THREE.Shape().absarc(0, y, r, 0, Math.PI * 2); s.holes.push(hole(0, y, r - b)); shapes.push(s);
+    for (const k of [-1, 1]) { const q = k * Math.PI / 2, h = new THREE.Shape(); h.absarc(k * H, y, r, q, q + Math.PI, false); h.absarc(k * H, y, r - b, q + Math.PI, q, true); shapes.push(h); }
+  }
+  archGeo = new THREE.ExtrudeGeometry(shapes, { depth: 0.12, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1, curveSegments: 28 });
+  return archGeo;
+}
+
 const SHELLS = {
   greenhouse(g) {
     floor(g, '#5d5140', 8, 0.05, (x, z, i) => pickFrom(['#b9b39c', '#aaa68f', '#c4bda6', '#9fa588', '#b3ac96'], i), 0.95);
@@ -39,7 +63,10 @@ const SHELLS = {
       box(w, 2 * H, ROOM.h - 1.3, 0.04, 0, 1.3, -H - T / 2, '#d8f0e6', { opacity: 0.42, rough: 0.08, r: 0.01 });
       for (let i = 0; i <= 8; i++) box(w, 0.09, ROOM.h - 1.3, 0.12, -H + i * 1.25, 1.3, -H - T / 2, iron, { r: 0.02 });
       [2.7, 4.1].forEach((y) => box(w, 2 * H, 0.07, 0.1, 0, y, -H - T / 2, iron, { r: 0.02 }));
-      trim(w, off, ROOM.h - 0.02, iron);
+      const wood = '#c99c66', ribs = new THREE.Mesh(arches(), new THREE.MeshStandardMaterial({ color: wood, roughness: 0.85 }));
+      ribs.position.set(0, 1.3, -H - 0.1); ribs.castShadow = ribs.receiveShadow = true; w.add(ribs);
+      [-H + 0.17, 0, H - 0.17].forEach((x) => box(w, 0.34, 1.36, 0.1, x, 0, -H, wood, { r: 0.03, rough: 0.85 }));
+      box(w, 2 * H + T, 0.17, T + 0.1, off, ROOM.h - 0.1, -H - T / 2, wood, { r: 0.03, rough: 0.85 });
       for (let i = 0; i < 9; i++) cyl(w, 0, 0.08, 0.28, -H + i * 1.25, ROOM.h + 0.07, -H - T / 2, iron, { seg: 10 });
     });
   },

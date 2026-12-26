@@ -18,7 +18,8 @@ h1 .side, h1 .line { fill: #23413d; stroke: #23413d; stroke-width: 12; }
 h1 .side { fill: #142a27; stroke: #142a27; }
 h1 .face { fill: url(#gold); stroke: url(#gold); stroke-width: 2.5; }
 /* the gold plaque screwed to the top of the room board */
-#progress { position: relative; z-index: 1; width: max-content; margin: 8px 0 -13px 20px; padding: 4px 14px 5px; border-radius: 10px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: #4a2c10; background: linear-gradient(#fff0a6, #ffcf47 45%, #f0a030); box-shadow: 0 0 0 2.5px #4a2c1a, 0 4px 0 2px #33200f; }
+#board { width: max-content; }
+#progress { position: relative; z-index: 1; width: max-content; margin: 8px auto -13px; padding: 4px 14px 5px; border-radius: 10px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: #4a2c10; background: linear-gradient(#fff0a6, #ffcf47 45%, #f0a030); box-shadow: 0 0 0 2.5px #4a2c1a, 0 4px 0 2px #33200f; }
 body.night header { color: #fdeccb; }
 
 #tools { position: fixed; top: 16px; right: 18px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 205px); }
@@ -65,8 +66,7 @@ body.night #github:focus-visible { outline-color: #ffd98a; }
     radial-gradient(circle at 50% 0, #3f7565, #274d44 75%) padding-box, repeating-linear-gradient(94deg, rgb(60 30 10 / .22) 0 2px, transparent 2px 9px, rgb(255 220 160 / .12) 9px 11px, transparent 11px 17px), linear-gradient(#b87b48, #8a5530 55%, #6e4022);
   background-origin: border-box, border-box, border-box, border-box, padding-box, border-box, border-box; background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat; background-clip: border-box, border-box, border-box, border-box, padding-box, border-box, border-box;
   box-shadow: inset 0 0 0 2px #e0ab45, inset 0 5px 9px 2px rgb(0 0 0 / .4), 0 0 0 2.5px #4a2c1a, 0 6px 0 2px #33200f, 0 14px 22px rgb(20 12 4 / .3); }
-#scenes button { display: flex; align-items: center; gap: 9px; width: 188px; white-space: nowrap; background: linear-gradient(#fffdf4, #f8e9c8); color: var(--ink); padding: 4px 11px; min-height: 34px; box-shadow: 0 3px 0 #c39a5f, 0 4px 5px rgb(0 0 0 / .35); transition: transform .1s, box-shadow .1s; }
-#scenes svg { flex: none; }
+#scenes button { width: 170px; text-align: center; white-space: nowrap; background: linear-gradient(#fffdf4, #f8e9c8); color: var(--ink); padding: 4px 11px; min-height: 34px; box-shadow: 0 3px 0 #c39a5f, 0 4px 5px rgb(0 0 0 / .35); transition: transform .1s, box-shadow .1s; }
 #scenes button:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 4px 0 #c39a5f, 0 6px 7px rgb(0 0 0 / .35); }
 #scenes button:active { transform: translateY(2px); box-shadow: 0 1px 0 #c39a5f; }
 #scenes button:focus-visible { outline-color: #ffe28a; }
@@ -79,9 +79,10 @@ body.night #github:focus-visible { outline-color: #ffd98a; }
 @media (max-width: 1000px) {
   :root { --box-h: 166px; --logo: 158px; }
   header { top: 10px; left: 14px; }
-  #progress { margin: 5px 0 -8px 16px; padding: 2px 11px 3px; font-size: 13px; }
+  #board { width: auto; margin-right: 14px; }
+  #progress { margin: 5px auto -8px; padding: 2px 11px 3px; font-size: 13px; }
   header { right: 0; }
-  #scenes { display: flex; width: auto; margin-right: 14px; gap: 7px; border-width: 7px; border-radius: 17px; padding: 8px 7px 7px; overflow-x: auto; scrollbar-width: none; background-size: 8px 8px, 8px 8px, 8px 8px, 8px 8px, auto, auto, auto; background-position: 3px 3px, calc(100% - 3px) 3px, 3px calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), 0 0, 0 0, 0 0; }
+  #scenes { display: flex; width: auto; gap: 7px; border-width: 7px; border-radius: 17px; padding: 8px 7px 7px; overflow-x: auto; scrollbar-width: none; background-size: 8px 8px, 8px 8px, 8px 8px, 8px 8px, auto, auto, auto; background-position: 3px 3px, calc(100% - 3px) 3px, 3px calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), 0 0, 0 0, 0 0; }
   #scenes button { flex: none; min-height: 32px; }
   #tools { top: 149px; left: 0; right: 0; max-width: none; padding: 0 12px; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
   #tools button { flex: none; padding: 7px 11px; }

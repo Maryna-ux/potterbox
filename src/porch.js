@@ -10,7 +10,7 @@ const pick = (list, i) => list[(Math.imul(i + 11, 2654435761) >>> 9) % list.leng
 // wall: [style, colours]; tiles: colours (two = a checkerboard); board: behind the sign; props: [id, x, z, turn, size, switched on]
 const LOOKS = {
   greenhouse: { wall: ['brick', ['#a9583b', '#b5654a', '#9c4e34', '#bd7052']], tiles: ['#b9b39c', '#aaa68f', '#c4bda6', '#9fa588'], trim: '#f1f4ea', board: '#2f5a3f',
-    props: [['g_umbrella', -4.2, 5.75, 0, 0.55], ['g_mandrake', 1.72, 5.7, 0, 1.25, 1], ['g_pots', -2.7, 6.02, 0, 0.62], ['g_toad', -1.1, 6.05, 0.4, 0.75], ['g_can', 0.45, 6.02, 0, 0.62]] },
+    props: [['g_umbrella', -4.2, 5.75, 0, 0.55], ['g_mandrake', 1.72, 5.7, 0, 0.92, 1], ['g_pots', -2.7, 6.02, 0, 0.62], ['g_toad', -1.1, 6.05, 0.4, 0.75], ['g_can', 0.45, 6.02, 0, 0.62]] },
   hogwarts: { wall: ['stone', ['#a89d88', '#9a907c', '#b5aa94', '#8f8573']], tiles: ['#cdbf9f', '#8b806c'], trim: '#c9bda3', board: '#6d1f2a',
     props: [['h_armour', -4.2, 5.75, 0, 0.62], ['h_hat', 1.7, 5.72, 0, 1.25], ['h_books', -2.8, 6.02, 0.3, 0.72], ['h_hedwig', -1.15, 6.02, 0.2, 0.7], ['h_cup', 0.35, 6.02, 0, 0.62]] },
   burrow: { wall: ['plank', ['#8fae6a', '#83a25f', '#9ab977', '#7c9a59']], tiles: ['#c98d55', '#b97d47', '#d29a62', '#bf854d'], trim: '#7a4d2e', board: '#7c3f24',

@@ -7,6 +7,8 @@ import { ROOM, DOCK, SPOT, isLegal, expandLayout, placeByRay, autoPlace, relativ
 const item = (id, x, z, r = 0, extra = {}) => ({ uid: id, id, x, y: 0, z, r, parent: null, on: false, ...extra });
 // A ray parallel to the game camera's view, passing through a given point.
 const rayTo = (x, y, z) => { const d = [-0.6, -0.53, -0.6]; return { o: [x - d[0] * 30, y - d[1] * 30, z - d[2] * 30], d }; };
+// The space a model takes up. Passing effects, such as the sound waves of a scream, are not part of it.
+const sizeOf = (g) => { const fx = []; g.traverse((o) => { if (o.userData.effect) fx.push(o); }); fx.forEach((o) => o.removeFromParent()); return new THREE.Box3().setFromObject(g, true); };
 
 test('scene catalogues are consistent', () => {
   const all = SCENES.flatMap((s) => s.catalog);
@@ -21,7 +23,7 @@ for (const scene of SCENES) {
       const g = new THREE.Group(), p = { seed: 1 };
       def.build(g, p);
       def.tick?.(p, 1.3, def.on ? 1 : 0);
-      const b = new THREE.Box3().setFromObject(g, true), [w, h, d] = def.size, tol = 0.08;
+      const b = sizeOf(g), [w, h, d] = def.size, tol = 0.08;
       if (b.min.x < -w / 2 - tol || b.max.x > w / 2 + tol || b.min.z < -d / 2 - tol || b.max.z > d / 2 + tol || b.min.y < -tol || b.max.y > h + tol)
         bad.push(`${def.id} size ${def.size} got x ${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)} y ${b.min.y.toFixed(2)}..${b.max.y.toFixed(2)} z ${b.min.z.toFixed(2)}..${b.max.z.toFixed(2)}`);
       for (let t = 1.4; t < 14; t += 0.7) for (const k of [0, 0.5, 1]) def.tick?.(p, t, k);
@@ -125,17 +127,12 @@ test('music: every bar lasts three beats and uses known chords and notes', async
   });
 });
 
-test('every scene has an icon', async () => {
-  const [{ SCENES }, { ICONS }] = await Promise.all([import('../src/scenes/index.js'), import('../src/scenes/icons.js')]);
-  assert.deepEqual(Object.keys(ICONS).sort(), SCENES.map((s) => s.id).sort());
-});
-
 test('every scene has a wall for its sign, dressed with its own things', async () => {
   const { PORCHES } = await import('../src/porch.js');
   for (const s of SCENES) {
     assert.ok(PORCHES[s.id].props.every(([id]) => s.catalog.some((d) => d.id === id)), `${s.id}: foreign things`);
     const g = new THREE.Group(), p = {}, def = DEFS[`spot_${s.id}`]; def.build(g, p); g.position.set(SPOT.x, SPOT.y, SPOT.z);
-    const b = new THREE.Box3().setFromObject(g, true);
+    const b = sizeOf(g);
     for (let t = 0; t < 6; t += 0.7) def.tick(p, t, 0);
     assert.ok(b.max.y < 0.05, `${s.id}: rises above the floor (${b.max.y.toFixed(2)})`);
     assert.ok(b.min.x > -5.3 && b.max.x < 2.8 && b.max.z < 6.7, `${s.id}: too wide (${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)}, z ${b.max.z.toFixed(2)})`);
@@ -149,4 +146,18 @@ test('the sign hangs on its wall, travels with it, and floats without it', () =>
   const [moved] = ridersAt({ ...spot, x: spot.x + 3, y: spot.y + 1 }, relativeTo(spot, [sign]));
   assert.ok(Math.abs(moved.x - DOCK.x - 3) < 1e-9 && Math.abs(moved.y - DOCK.y - 1) < 1e-9 && Math.abs(moved.z - DOCK.z) < 1e-9);
   const free = autoPlace(DEFS, { uid: 3, id: 'sign_office', ...blank }, []); assert.equal(free.parent, null); assert.equal(free.z, 0);
+});
+
+test('a mandrake screams only while it is out of its pot, and turns to the player', () => {
+  const def = DEFS.g_mandrake;
+  for (const r of [0, 1, 2, 3]) {
+    const root = new THREE.Group(), g = new THREE.Group(), p = { seed: 1 }; root.add(g); root.rotation.y = r * Math.PI / 2; def.build(g, p);
+    def.tick(p, 1, 0); assert.ok(p.waves.every((w) => !w.visible) && p.shut.every((e) => !e.visible), 'quiet in the pot');
+    let howls = 0, breaths = 0;
+    for (let t = 1.02; t < 6; t += 0.02) { def.tick(p, t, 1); if (p.shut[0].visible) howls++; else breaths++; }
+    assert.ok(howls > 50 && breaths > 50, 'it screams, then gasps for air');
+    root.updateMatrixWorld(true); const f = new THREE.Vector3(0, 0, 1).applyQuaternion(p.m.getWorldQuaternion(new THREE.Quaternion()));
+    assert.ok(f.x > 0.35 && f.z > 0.35, `faces away when turned ${r}`);
+    def.tick(p, 7, 0); assert.ok(p.waves.every((w) => !w.visible) && !p.shut[0].visible, 'quiet once replanted');
+  }
 });

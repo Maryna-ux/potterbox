@@ -3,7 +3,6 @@ import './style.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SCENES, DEFS } from './scenes/index.js';
-import { ICONS } from './scenes/icons.js';
 import { ROOM, SPOT, dims, isLoose, hungOn, floating, placeByRay, autoPlace, descendants, relativeTo, ridersAt, expandLayout } from './logic.js';
 import { buildRoom } from './room.js';
 import { count } from './stats.js';
@@ -127,7 +126,7 @@ function enter(id) {
   document.title = `Potterbox: ${place.name}`;
   history = histories[place.id] ||= []; tab = place.cats[0][0]; selected = null; cheerUntil = 0; cam.zoom = 1; cam.az = Math.PI / 4; cam.el = 0.56;
   makeThumbs(); items = loadItems(place.id); items.forEach(view); foot = spotItem() ? PORCH : 0;
-  $('scenes').replaceChildren(...SCENES.map((s) => { const b = document.createElement('button'); b.innerHTML = ICONS[s.id]; b.append(s.name); b.dataset.scene = s.id; b.setAttribute('aria-pressed', s === place); b.onclick = () => { if (s !== place && !drag) { enter(s.id); count(`scene-${s.id}`, `Scene: ${s.name}`); } }; return b; }));
+  $('scenes').replaceChildren(...SCENES.map((s) => { const b = document.createElement('button'); b.textContent = s.name; b.dataset.scene = s.id; b.setAttribute('aria-pressed', s === place); b.onclick = () => { if (s !== place && !drag) { enter(s.id); count(`scene-${s.id}`, `Scene: ${s.name}`); } }; return b; }));
   $('cards').scrollLeft = 0; refresh(); frameCamera();
   if (!items.length) toast('Drag things out of the box and into the room. Press R to rotate');
 }
