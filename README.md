@@ -1,4 +1,4 @@
-# Roombox
+# Potterbox
 
 Furnish ten cosy isometric 3D rooms from the wizarding world, right in your browser.
 
@@ -31,9 +31,11 @@ Pick a scene, drag things out of the moving box and arrange the room however you
 
 - **Place:** drag a thing from the box into the room. Small things can stand on tables and shelves.
 - **Use, rotate or put back:** click a thing in the room to open its menu.
+- **Room sign:** every room has a sign with its name, in the last tab. It's a bonus: hang it anywhere in front of the room, or leave it in the box.
 - **Zoom:** scroll, or pinch on a touch screen.
 - **Keyboard:** with a thing selected, `R` rotates it, `E` uses it and `Delete` puts it back. `Ctrl`/`Cmd` + `Z` undoes.
-- **Night** changes the lighting, **Decorate for me** furnishes the room, and **Save photo** downloads a picture.
+- **Music** plays a music-box waltz written for this game. It is off until you turn it on. **Sound** is for the click effects.
+- **Night** changes the lighting and swaps the falling snow for twinkling stars, **Decorate for me** furnishes the room, and **Save photo** downloads a picture.
 
 Each room is saved automatically in your own browser. There are no accounts.
 
@@ -58,11 +60,14 @@ npm test         # placement rules, model sizes, example layouts
 [Three.js](https://threejs.org) for 3D and [Vite](https://vite.dev) for building. Every model is made in code, with no downloaded 3D files.
 
 - `src/scenes/`: one file per scene. Add an entry with a size, kind and `build` and it appears in the box.
-- `src/scenes/index.js`: the list of scenes. A new one also needs a shell in `src/room.js`.
+- `src/scenes/index.js`: the list of scenes. A new one also needs a shell in `src/room.js` and a picture in `src/scenes/icons.js`.
 - `src/people.js`: characters, owls and house crests.
 - `src/kit.js`: modelling primitives and palette.
 - `src/logic.js`: placement, collision and stacking rules, with no rendering.
 - `src/main.js`: scene, dragging, interface and saving.
+- `src/sign.js`: the name signs. Their texts are in `src/scenes/index.js`.
+- `src/sky.js`: the snow and stars behind the room.
+- `src/music.js`: the background tune and the player for it.
 - `src/stats.js`: anonymous visit counts, on the published site only. If you publish your own copy, put your own address and GoatCounter code there.
 - `archive/bears-kitchen.js`: a retired scene, not loaded by the app. Its header says how to restore it.
 

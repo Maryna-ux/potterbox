@@ -50,6 +50,20 @@ for (const scene of SCENES) {
     ROOM.h = 5.5;
   });
 
+  test(`${scene.id}: the room sign is a bonus that gets in nobody's way`, () => {
+    ROOM.h = scene.height;
+    const signs = scene.catalog.filter((d) => d.optional), all = expandLayout(DEFS, scene.example);
+    assert.equal(signs.length, 1);
+    assert.ok(!all.some((i) => i.id === signs[0].id), 'hanging it is up to the player');
+    assert.equal(scene.total, scene.catalog.reduce((n, d) => n + d.count, 0) - 1);
+    const sign = autoPlace(DEFS, { uid: 999, id: signs[0].id, x: 0, y: 0, z: 0, r: 0, parent: null }, all);
+    ROOM.h = 5.5;
+    assert.ok(sign.ok && [sign.x, sign.y].every(Number.isFinite));
+    ROOM.h = scene.height;
+    assert.ok(all.every((i) => isLegal(DEFS, i, [sign])));
+    ROOM.h = 5.5;
+  });
+
   test(`${scene.id}: clicking cards finds room for nearly everything`, () => {
     ROOM.h = scene.height;
     const placed = [], missed = []; let uid = 1;
@@ -98,4 +112,19 @@ test('riders keep their place when the host moves and turns', () => {
   assert.deepEqual([m.x, m.y, m.z, m.r], [2.5, 1.6, -1, 1]);
   const [back] = ridersAt(host, relativeTo({ ...host, x: 2, r: 1 }, [m]));
   assert.ok(Math.abs(back.x - 1) < 1e-9 && Math.abs(back.z - 0.5) < 1e-9 && back.r === 0);
+});
+
+test('music: every bar lasts three beats and uses known chords and notes', async () => {
+  const { TUNE, CHORDS, readBar, pitch } = await import('../src/music.js');
+  assert.ok(Math.abs(pitch('A4') - 440) < 1e-9 && Math.abs(pitch('C4') - 261.626) < 0.01);
+  TUNE.forEach(([chord, melody], i) => {
+    assert.ok(CHORDS[chord], `bar ${i + 1}: chord ${chord}`);
+    assert.equal(readBar(melody).reduce((a, [, b]) => a + b, 0), 3, `bar ${i + 1} length`);
+    readBar(melody).forEach(([n]) => assert.ok(n === '-' || (pitch(n) > 200 && pitch(n) < 1400), `bar ${i + 1}: ${n}`));
+  });
+});
+
+test('every scene has an icon', async () => {
+  const [{ SCENES }, { ICONS }] = await Promise.all([import('../src/scenes/index.js'), import('../src/scenes/icons.js')]);
+  assert.deepEqual(Object.keys(ICONS).sort(), SCENES.map((s) => s.id).sort());
 });

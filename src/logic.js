@@ -59,12 +59,14 @@ export const ridersAt = (base, rels) => rels.map((q) => {
 
 export function isLegal(defs, p, others) {
   const def = defs[p.id];
+  if (def.kind === 'sign') return true;
   const box = aabb(def, p);
   if (!inRoom(box)) return false;
   // A host and its riders may share space: standing on or inside it is the point.
   return others.every((o) => {
     if (o.uid === p.parent || (o.parent !== null && o.parent === p.uid)) return true;
     const od = defs[o.id];
+    if (od.kind === 'sign') return true;
     if ((def.kind === 'rug') !== (od.kind === 'rug')) return true;
     return !overlap(box, aabb(od, o));
   });
@@ -140,9 +142,14 @@ export function placeByRay(defs, p, ray, others, rels = [], { auto = false } = {
   return onSurface(defs, def, { ...p, r }, support, x, z, others, rels, def.kind === 'small' ? 0.6 : 1.25);
 }
 
+/** A sign floats in front of the room, so its x and y are measured on the screen, in room units from the middle of the
+    room. It touches nothing. It starts in the empty corner to the left, below the floor's edge. */
+export const signSpot = (def) => ({ x: -7.35 + def.size[0] / 2, y: -4.35 - (ROOM.h / 2 - 0.4) * 0.85, z: 0, r: 0, parent: null, ok: true });
+
 /** Find any sensible free spot (used when a tray card is clicked instead of dragged). */
 export function autoPlace(defs, p, others) {
   const def = defs[p.id];
+  if (def.kind === 'sign') return { ...p, ...signSpot(def) };
   const H = ROOM.half;
   const tries = [];
   if (def.kind === 'wall') {

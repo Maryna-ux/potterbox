@@ -14,7 +14,7 @@ export function count(path, title) {
 if (live) {
   const s = document.createElement('script');
   s.dataset.goatcounter = `https://${CODE}.goatcounter.com/count`;
-  s.dataset.goatcounterSettings = JSON.stringify({ title: 'Roombox' });
+  s.dataset.goatcounterSettings = JSON.stringify({ title: 'Potterbox' });
   // A fixed version with a checksum: the browser refuses the file if it is ever altered.
   s.src = 'https://gc.zgo.at/count.v5.js'; s.crossOrigin = 'anonymous';
   s.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';

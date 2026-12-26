@@ -3,9 +3,12 @@ import './style.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SCENES, DEFS } from './scenes/index.js';
+import { ICONS } from './scenes/icons.js';
 import { ROOM, dims, placeByRay, autoPlace, descendants, relativeTo, ridersAt, expandLayout } from './logic.js';
 import { buildRoom } from './room.js';
 import { count } from './stats.js';
+import { makeSky } from './sky.js';
+import { setMusic, musicState } from './music.js';
 
 const $ = (id) => document.getElementById(id);
 const PREFS = 'roombox.prefs', saveKey = (id) => `roombox.${id}.v1`;
@@ -40,7 +43,7 @@ const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
 const cam = { az: Math.PI / 4, el: 0.56, zoom: 1, px: 0, py: 0, scale: 50 };
 function frameCamera() {
   const W = innerWidth, Hh = innerHeight, small = W <= 1000;
-  const bottom = $('box').offsetHeight, top = small ? 158 : 64;
+  const bottom = $('box').offsetHeight, top = small ? 195 : 64;
   cam.scale = Math.min((W - 20) / 14.9, (Hh - bottom - top) / (7.9 + ROOM.h * 0.85)) * cam.zoom;
   if (cam.zoom === 1) cam.px = cam.py = 0;
   const s = cam.scale, cy = (Hh - bottom + top) / 2 - Hh / 2; // free area centre, px below screen centre
@@ -63,9 +66,10 @@ function zoomAt(f, x, y) {
 }
 
 /* ---------- state ---------- */
-let items = [], nextUid = 1, history = [], selected = null, drag = null, cheerUntil = 0, night = false, tab = '', soundOn = true, place = SCENES[0], shell = null;
+let items = [], nextUid = 1, history = [], selected = null, drag = null, cheerUntil = 0, night = false, tab = '', soundOn = true, musicOn = false, place = SCENES[0], shell = null;
 const histories = {};
 const views = new Map();
+const unpacked = (list) => list.filter((i) => !DEFS[i.id].optional).length; // the room sign is a bonus
 const left = (id) => DEFS[id].count - items.filter((i) => i.id === id).length;
 const find = (uid) => items.find((i) => i.uid === uid);
 const snapshot = () => JSON.stringify(items);
@@ -94,7 +98,7 @@ function syncViews() {
 function restore(json) { items = JSON.parse(json); syncViews(); refresh(); }
 function commit(before) {
   history.push(before); if (history.length > 60) history.shift();
-  if (items.length === place.total && JSON.parse(before).length < place.total) { cheerUntil = clock + 5; toast(place.done); chime([523, 659, 784, 1047]); }
+  if (unpacked(items) === place.total && unpacked(JSON.parse(before)) < place.total) { cheerUntil = clock + 5; toast(place.done); chime([523, 659, 784, 1047]); }
   refresh();
 }
 function persist() { try { localStorage.setItem(saveKey(place.id), JSON.stringify({ items })); localStorage.setItem(PREFS, JSON.stringify({ night, soundOn, scene: place.id })); } catch { /* private mode: play on without saving */ } }
@@ -112,10 +116,10 @@ function enter(id) {
   if (shell) { scene.remove(shell); shell.traverse((m) => { if (m.isInstancedMesh) { m.geometry.dispose(); m.material.dispose(); m.dispose(); } }); }
   ROOM.h = place.height; shell = buildRoom(place.id); scene.add(shell);
   document.body.style.setProperty('--day', place.day); document.body.style.setProperty('--dark', place.night);
-  document.title = `Roombox: ${place.name}`;
+  document.title = `Potterbox: ${place.name}`;
   history = histories[place.id] ||= []; tab = place.cats[0][0]; selected = null; cheerUntil = 0; cam.zoom = 1; cam.az = Math.PI / 4; cam.el = 0.56;
   makeThumbs(); items = loadItems(place.id); items.forEach(view);
-  $('scenes').replaceChildren(...SCENES.map((s) => { const b = document.createElement('button'); b.textContent = s.name; b.dataset.scene = s.id; b.setAttribute('aria-pressed', s === place); b.onclick = () => { if (s !== place && !drag) { enter(s.id); count(`scene-${s.id}`, `Scene: ${s.name}`); } }; return b; }));
+  $('scenes').replaceChildren(...SCENES.map((s) => { const b = document.createElement('button'); b.innerHTML = ICONS[s.id]; b.append(s.name); b.dataset.scene = s.id; b.setAttribute('aria-pressed', s === place); b.onclick = () => { if (s !== place && !drag) { enter(s.id); count(`scene-${s.id}`, `Scene: ${s.name}`); } }; return b; }));
   $('cards').scrollLeft = 0; refresh(); frameCamera();
   if (!items.length) toast('Drag things out of the box and into the room. Press R to rotate');
 }
@@ -161,7 +165,7 @@ function makeThumbs() {
     const g = new THREE.Group(), p = { seed: 1 }; d.build(g, p); d.tick?.(p, 1, d.on ? 1 : 0); s.add(g);
     const [w, h, dp] = d.size, R = Math.hypot(w, h, dp) / 2 * (d.kind === 'rug' ? 0.8 : 0.97);
     c.left = c.bottom = -R; c.right = c.top = R; c.updateProjectionMatrix();
-    c.position.set(d.kind === 'wall' ? 8 : 12, 11 + h / 2, 17); c.lookAt(0, h / 2, 0);
+    if (d.kind === 'sign') c.position.set(0, h / 2, 20); else c.position.set(d.kind === 'wall' ? 8 : 12, 11 + h / 2, 17); c.lookAt(0, h / 2, 0);
     r.render(s, c); thumbs[d.id] = r.domElement.toDataURL(); s.remove(g);
   }
   pm.dispose(); r.dispose(); r.forceContextLoss();
@@ -169,9 +173,9 @@ function makeThumbs() {
 
 /* ---------- interface ---------- */
 function refresh() {
-  $('progress').textContent = `${items.length} of ${place.total} unpacked`;
+  $('progress').textContent = `${unpacked(items)} of ${place.total} unpacked`;
   $('undo').disabled = !history.length; $('clear').disabled = !items.length;
-  $('night').setAttribute('aria-pressed', night); $('sound').setAttribute('aria-pressed', soundOn);
+  $('night').setAttribute('aria-pressed', night); $('sound').setAttribute('aria-pressed', soundOn); $('music').setAttribute('aria-pressed', musicOn); $('music').title = musicOn ? 'Music is on. Click to stop' : 'Music is off. Click to play';
   document.body.classList.toggle('night', night);
   $('tabs').replaceChildren(...place.cats.map(([id, name]) => {
     const b = document.createElement('button'), n = place.catalog.filter((d) => d.cat === id).reduce((a, d) => a + left(d.id), 0);
@@ -190,7 +194,7 @@ function refresh() {
   $('cards').replaceChildren(...cards);
   const it = find(selected), act = it && DEFS[it.id].act;
   $('menu').hidden = !it || !!drag;
-  if (it) { $('menuName').textContent = DEFS[it.id].name; $('mAct').hidden = !act; if (act) $('mAct').textContent = act[+it.on]; $('mTurn').hidden = DEFS[it.id].kind === 'wall'; }
+  if (it) { $('menuName').textContent = DEFS[it.id].name; $('mAct').hidden = !act; if (act) $('mAct').textContent = act[+it.on]; $('mTurn').hidden = flatKind(DEFS[it.id]); }
   persist();
 }
 let toastTimer;
@@ -209,8 +213,9 @@ function stow(uid) {
 function applyGroup(place, rels) {
   for (const q of [place, ...ridersAt(place, rels)]) { const it = find(q.uid); it.x = q.x; it.y = q.y; it.z = q.z; it.r = q.r; if (q === place) it.parent = q.parent; }
 }
+const flatKind = (def) => def.kind === 'wall' || def.kind === 'sign'; // these do not turn
 function turn(uid) {
-  const it = find(uid); if (!it || DEFS[it.id].kind === 'wall') return;
+  const it = find(uid); if (!it || flatKind(DEFS[it.id])) return;
   const rels = relativeTo(it, descendants(items, uid)), group = new Set([uid, ...rels.map((q) => q.uid)]), others = items.filter((i) => !group.has(i.uid));
   // Re-aim at the current spot so a turned item can slide clear of its neighbours.
   for (const step of [1, 2, 3]) {
@@ -247,19 +252,33 @@ function paint(v, red) {
   v.root.traverse((m) => { if (m.isMesh) { if (red) { m.userData.mat = m.material; m.material = ghost; } else m.material = m.userData.mat; } });
 }
 
+/* Signs: x and y are camera units from the point the camera looks at (see signSpot in logic.js). */
+function hang(it, px, py) {
+  const [w, h] = DEFS[it.id].size, c = camera, fit = THREE.MathUtils.clamp;
+  const x = c.left + (px / innerWidth) * (c.right - c.left), y = c.top - (py / innerHeight) * (c.top - c.bottom);
+  return { ...it, x: fit(x, c.left + w / 2, c.right - w / 2), y: fit(y, c.bottom, c.top - h), z: 0, r: 0, parent: null, ok: true };
+}
+const axis = new THREE.Vector3();
+function faceCamera(it, root) {
+  const half = innerWidth / 2 / cam.scale * cam.zoom - DEFS[it.id].size[0] / 2, x = THREE.MathUtils.clamp(it.x, -half, half); // stays on screen in a narrower window
+  root.quaternion.copy(camera.quaternion);
+  root.position.set(0, ROOM.h / 2 - 0.4, 0).addScaledVector(axis.setFromMatrixColumn(camera.matrixWorld, 0), x)
+    .addScaledVector(axis.setFromMatrixColumn(camera.matrixWorld, 1), it.y).addScaledVector(axis.setFromMatrixColumn(camera.matrixWorld, 2), 22);
+}
+
 function beginDrag(uid, x, y, isNew, before) {
   const it = find(uid), def = DEFS[it.id];
   selected = null;
   drag = { uid, isNew, before, x, y, auto: isNew, rels: relativeTo(it, descendants(items, uid)), place: null };
-  if (isNew) drag.off = [0, def.kind === 'wall' ? (def.size[1] / 2) * cam.scale * Math.cos(cam.el) : def.size[1] * 0.4 * cam.scale];
-  else { const s = toScreen(it.x, it.y, it.z); drag.off = [s[0] - x, s[1] - y]; }
+  if (isNew) drag.off = [0, flatKind(def) ? (def.size[1] / 2) * cam.scale * Math.cos(cam.el) : def.size[1] * 0.4 * cam.scale];
+  else { const s = def.kind === 'sign' ? toScreen(...views.get(uid).root.position) : toScreen(it.x, it.y, it.z); drag.off = [s[0] - x, s[1] - y]; }
   document.body.classList.add('dragging'); $('menu').hidden = true; sfx.pick();
 }
 const overBox = (y) => y > $('box').getBoundingClientRect().top;
 function moveDrag(x, y) {
   drag.x = x; drag.y = y;
   const it = find(drag.uid), group = new Set([drag.uid, ...drag.rels.map((q) => q.uid)]);
-  const p = placeByRay(DEFS, { ...it }, plain(aim(x + drag.off[0], y + drag.off[1])), items.filter((i) => !group.has(i.uid)), drag.rels, { auto: drag.auto });
+  const p = DEFS[it.id].kind === 'sign' ? hang(it, x + drag.off[0], y + drag.off[1]) : placeByRay(DEFS, { ...it }, plain(aim(x + drag.off[0], y + drag.off[1])), items.filter((i) => !group.has(i.uid)), drag.rels, { auto: drag.auto });
   drag.place = p; applyGroup(p, drag.rels);
   const inBox = overBox(y);
   group.forEach((u) => { const v = views.get(u); paint(v, !p.ok && !inBox); v.root.visible = !inBox; });
@@ -338,7 +357,7 @@ $('cards').addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX, e.clientY); }, { passive: false });
 addEventListener('contextmenu', (e) => { if (e.target === canvas || drag) { e.preventDefault(); if (drag) spinDrag(); } });
 function spinDrag() {
-  const it = find(drag.uid); if (DEFS[it.id].kind === 'wall') return;
+  const it = find(drag.uid); if (flatKind(DEFS[it.id])) return;
   drag.auto = false; it.r = (it.r + 1) % 4; sfx.turn(); moveDrag(drag.x, drag.y);
 }
 addEventListener('keydown', (e) => {
@@ -355,11 +374,14 @@ function undo() { if (drag || !history.length) return; restore(history.pop()); s
 $('undo').onclick = undo;
 $('night').onclick = () => { night = !night; refresh(); };
 $('sound').onclick = () => { soundOn = !soundOn; refresh(); sfx.turn(); };
+$('music').onclick = () => { musicOn = !musicOn; setMusic(musicOn); refresh(); if (musicOn) count('music', 'Music on'); }; // starts off on every visit
 $('clear').onclick = () => { const b = snapshot(); items = []; syncViews(); sfx.stow(); commit(b); toast('Back in the box. Undo brings it all back'); };
 $('decorate').onclick = () => {
   const before = snapshot();
   items = expandLayout(DEFS, place.example).map((i) => ({ ...i, uid: i.uid + nextUid, parent: i.parent === null ? null : i.parent + nextUid }));
-  nextUid += items.length + 1; selected = null; syncViews();
+  nextUid += items.length + 1; selected = null;
+  items.push(...JSON.parse(before).filter((i) => DEFS[i.id].optional)); // a sign that is up stays up
+  syncViews();
   items.forEach((i, n) => { views.get(i.uid).pop = -n * 0.05; }); // cascade in
   commit(before); count('decorate', 'Decorate for me');
 };
@@ -367,7 +389,7 @@ $('github').onclick = () => count('github', 'GitHub button');
 $('photo').onclick = () => {
   count('save-photo', 'Save photo');
   const s = selected; selected = null; render(0); selected = s;
-  canvas.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `roombox-${place.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  canvas.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `potterbox-${place.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
 };
 $('mAct').onclick = () => toggleOn(selected);
 $('mTurn').onclick = () => turn(selected);
@@ -376,6 +398,7 @@ $('mStow').onclick = () => stow(selected);
 /* ---------- frame loop ---------- */
 let clock = 0, dusk = 0, frame = 0;
 const mix = THREE.MathUtils.lerp;
+const sky = makeSky($('sky'), calm);
 function render(dt) {
   clock += dt; frame++;
   const ease = 1 - Math.exp(-dt * 18), t = calm ? 0 : clock;
@@ -385,9 +408,11 @@ function render(dt) {
   const glowing = [];
   for (const it of items) {
     const v = views.get(it.uid), def = DEFS[it.id], cheer = def.alive && clock < cheerUntil;
-    v.root.position.lerp(v3.set(it.x, it.y, it.z), dt ? ease : 1);
-    const target = it.r * Math.PI / 2, gap = Math.atan2(Math.sin(target - v.root.rotation.y), Math.cos(target - v.root.rotation.y));
-    v.root.rotation.y += gap * (dt ? ease : 1);
+    if (def.kind === 'sign') faceCamera(it, v.root); else {
+      v.root.position.lerp(v3.set(it.x, it.y, it.z), dt ? ease : 1);
+      const target = it.r * Math.PI / 2, gap = Math.atan2(Math.sin(target - v.root.rotation.y), Math.cos(target - v.root.rotation.y));
+      v.root.rotation.y += gap * (dt ? ease : 1);
+    }
     v.k += ((it.on || (cheer && def.wave) ? 1 : 0) - v.k) * Math.min(1, dt * 6);
     v.pop = Math.min(1, v.pop + dt * 2.6);
     const p = Math.max(0, v.pop), b = p < 1 ? Math.sin(p * Math.PI * 2.5) * (1 - p) * 0.16 : 0, grow = v.pop < 0 ? 0.001 : 1;
@@ -403,7 +428,7 @@ function render(dt) {
     l.position.set(0, d.y, d.z).applyAxisAngle(THREE.Object3D.DEFAULT_UP, v.root.rotation.y).add(v.root.position);
   });
   const focus = find(drag ? drag.uid : selected);
-  plate.visible = !!focus && !(drag && overBox(drag.y));
+  plate.visible = !!focus && DEFS[focus.id].kind !== 'sign' && !(drag && overBox(drag.y));
   if (focus) {
     const def = DEFS[focus.id], [w, h, d] = dims(def, focus.r), pad = 0.12;
     plate.material.color.set(drag && !drag.place?.ok ? '#d4453f' : '#fff3b0');
@@ -412,19 +437,21 @@ function render(dt) {
       plate.position.set(focus.r ? -ROOM.half + 0.05 : focus.x, focus.y + h / 2, focus.r ? focus.z : -ROOM.half + 0.05);
     } else { plate.scale.set(w + pad, d + pad, 1); plate.rotation.set(-Math.PI / 2, 0, 0); plate.position.set(focus.x, focus.y + 0.045, focus.z); }
     if (!drag) {
-      const [x, y] = toScreen(focus.x, focus.y + h, focus.z), m = $('menu'), W = m.offsetWidth, top = innerWidth <= 1000 ? 160 : 66;
+      const [x, y] = def.kind === 'sign' ? toScreen(...v3.copy(views.get(focus.uid).root.position).addScaledVector(axis.setFromMatrixColumn(camera.matrixWorld, 1), h)) : toScreen(focus.x, focus.y + h, focus.z), m = $('menu'), W = m.offsetWidth, top = innerWidth <= 1000 ? 197 : 66;
       m.style.transform = `translate(${Math.round(THREE.MathUtils.clamp(x - W / 2, 8, innerWidth - W - 8))}px, ${Math.round(Math.max(top, y - 62))}px)`;
     }
   }
   if (frame % 2 === 0 || !dt) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
+  sky(dt, dusk);
 }
 
 /* ---------- start ---------- */
 const prefs = readJSON(PREFS) || {};
 night = !!prefs.night; soundOn = prefs.soundOn !== false;
+await Promise.race([document.fonts.load('700 60px "Fredoka Variable"', 'Potterbox'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}); // the signs are drawn with it
 enter(prefs.scene); // an unknown or retired scene falls back to the first one
 new ResizeObserver(resize).observe(document.body); addEventListener('resize', resize); resize();
 let last = performance.now();
 renderer.setAnimationLoop((now) => { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; render(dt); });
-if (import.meta.env.DEV) window.__room = { get items() { return items; }, toScreen };
+if (import.meta.env.DEV) window.__room = { get items() { return items; }, toScreen, musicState };
