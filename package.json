@@ -1,0 +1,26 @@
+{
+  "name": "roombox",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "vite build --base=./",
+    "preview": "vite preview",
+    "test": "node --test",
+    "deploy": "npm test && npm run build && sh scripts/deploy.sh"
+  },
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^6.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "description": "Furnish ten isometric 3D rooms from the wizarding world. A fan-made browser game built with Three.js.",
+  "homepage": "https://maryna-ux.github.io/potterbox/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Maryna-ux/potterbox.git"
+  }
+}
