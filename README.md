@@ -37,6 +37,8 @@ Pick a scene, drag things out of the moving box and arrange the room however you
 
 Each room is saved automatically in your own browser. There are no accounts.
 
+The website counts visits anonymously with [GoatCounter](https://www.goatcounter.com): totals such as country, browser and which scenes are opened, with no cookies. Copies you run yourself are not counted.
+
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 22.12 or newer.
@@ -61,6 +63,7 @@ npm test         # placement rules, model sizes, example layouts
 - `src/kit.js`: modelling primitives and palette.
 - `src/logic.js`: placement, collision and stacking rules, with no rendering.
 - `src/main.js`: scene, dragging, interface and saving.
+- `src/stats.js`: anonymous visit counts, on the published site only. If you publish your own copy, put your own address and GoatCounter code there.
 - `archive/bears-kitchen.js`: a retired scene, not loaded by the app. Its header says how to restore it.
 
 ## About

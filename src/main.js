@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SCENES, DEFS } from './scenes/index.js';
 import { ROOM, dims, placeByRay, autoPlace, descendants, relativeTo, ridersAt, expandLayout } from './logic.js';
 import { buildRoom } from './room.js';
+import { count } from './stats.js';
 
 const $ = (id) => document.getElementById(id);
 const PREFS = 'roombox.prefs', saveKey = (id) => `roombox.${id}.v1`;
@@ -114,7 +115,7 @@ function enter(id) {
   document.title = `Roombox: ${place.name}`;
   history = histories[place.id] ||= []; tab = place.cats[0][0]; selected = null; cheerUntil = 0; cam.zoom = 1; cam.az = Math.PI / 4; cam.el = 0.56;
   makeThumbs(); items = loadItems(place.id); items.forEach(view);
-  $('scenes').replaceChildren(...SCENES.map((s) => { const b = document.createElement('button'); b.textContent = s.name; b.dataset.scene = s.id; b.setAttribute('aria-pressed', s === place); b.onclick = () => { if (s !== place && !drag) enter(s.id); }; return b; }));
+  $('scenes').replaceChildren(...SCENES.map((s) => { const b = document.createElement('button'); b.textContent = s.name; b.dataset.scene = s.id; b.setAttribute('aria-pressed', s === place); b.onclick = () => { if (s !== place && !drag) { enter(s.id); count(`scene-${s.id}`, `Scene: ${s.name}`); } }; return b; }));
   $('cards').scrollLeft = 0; refresh(); frameCamera();
   if (!items.length) toast('Drag things out of the box and into the room. Press R to rotate');
 }
@@ -360,9 +361,11 @@ $('decorate').onclick = () => {
   items = expandLayout(DEFS, place.example).map((i) => ({ ...i, uid: i.uid + nextUid, parent: i.parent === null ? null : i.parent + nextUid }));
   nextUid += items.length + 1; selected = null; syncViews();
   items.forEach((i, n) => { views.get(i.uid).pop = -n * 0.05; }); // cascade in
-  commit(before);
+  commit(before); count('decorate', 'Decorate for me');
 };
+$('github').onclick = () => count('github', 'GitHub button');
 $('photo').onclick = () => {
+  count('save-photo', 'Save photo');
   const s = selected; selected = null; render(0); selected = s;
   canvas.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `roombox-${place.id}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
 };
