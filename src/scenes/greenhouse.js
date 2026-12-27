@@ -196,7 +196,7 @@ const catalog = [
     },
   },
   { id: 'g_oldpot', name: 'Big empty pot', cat: 'potting', kind: 'small', size: [0.9, 0.75, 0.9], count: 2, build(g) { oldPot(g, 0.42, 0.7, 0, 0, 0, CLAY[0]); cyl(g, 0.31, 0.29, 0.02, 0, 0.3, 0, SOIL, { rough: 1 }); } },
-  { id: 'g_lantern', name: 'Garden lantern', cat: 'potting', kind: 'small', size: [0.5, 0.9, 0.5], count: 2, on: true, act: ['Light', 'Put out'], light: { y: 0.4, z: 0, color: '#ffc266', power: 4 }, build(g, p) { cyl(g, 0.2, 0.22, 0.08, 0, 0, 0, '#4d6b5a', metal); cyl(g, 0.15, 0.15, 0.36, 0, 0.08, 0, '#e8f6e8', { opacity: 0.35, rough: 0.05 }); ring(4, (a) => cyl(g, 0.014, 0.014, 0.38, cos(a) * 0.17, 0.07, sin(a) * 0.17, '#4d6b5a', metal)); cyl(g, 0.05, 0.22, 0.14, 0, 0.44, 0, '#4d6b5a', metal); tor(g, 0.13, 0.014, 0, 0.68, 0, C.brass, brass); p.f = flame(g, 0, 0.24, 0, 0.055); }, tick(p, t, k) { p.f.visible = k > 0.1; flicker(p.f, 0.055 * k, t, p.seed); } },
+  { id: 'g_lantern', name: 'Garden lantern', cat: 'potting', kind: 'small', size: [0.5, 0.9, 0.5], count: 3, on: true, act: ['Light', 'Put out'], light: { y: 0.4, z: 0, color: '#ffc266', power: 4 }, build(g, p) { cyl(g, 0.2, 0.22, 0.08, 0, 0, 0, '#4d6b5a', metal); cyl(g, 0.15, 0.15, 0.36, 0, 0.08, 0, '#e8f6e8', { opacity: 0.35, rough: 0.05 }); ring(4, (a) => cyl(g, 0.014, 0.014, 0.38, cos(a) * 0.17, 0.07, sin(a) * 0.17, '#4d6b5a', metal)); cyl(g, 0.05, 0.22, 0.14, 0, 0.44, 0, '#4d6b5a', metal); tor(g, 0.13, 0.014, 0, 0.68, 0, C.brass, brass); p.f = flame(g, 0, 0.24, 0, 0.055); }, tick(p, t, k) { p.f.visible = k > 0.1; flicker(p.f, 0.055 * k, t, p.seed); } },
   { id: 'g_mat', name: 'Straw mat', cat: 'potting', kind: 'rug', size: [3, 0.04, 1.75], build(g) { for (let i = 0; i < 10; i++) box(g, 3, 0.03, 0.168, 0, 0, -0.79 + i * 0.1755, i % 2 ? '#d9bd80' : '#c9a968', { r: 0.014, rough: 1 }); } },
 
   /* ===== PEOPLE ===== */
@@ -268,7 +268,7 @@ const example = [
   ['g_sprout', 0.3, -1.6, 0], ['g_harry', -1.4, 2, 0], ['g_hermione', 0, 2, 0], ['g_ron', 1.4, 2, 0], ['g_draco', 3.1, 0.4, 0], ['g_neville', 2.3, 3.8, 0],
   ['g_ivy', -3.2, 3.8, 0, 'wall'], ['g_basket', -1.3, 3, 0, 'wall'], ['g_chart', 0.2, 2.4, 0, 'wall'], ['g_sign', 0.2, 4.5, 0, 'wall'],
   ['g_shelf', 2.9, 3.1, 0, 'wall'], [['g_lantern', 0.6, 0, 0]],
-  ['g_rail', -2.2, 1.9, 1, 'wall'], ['g_shelf', 0.4, 2.4, 1, 'wall'], [['g_pots', -0.65, 0, 0], ['g_book', 0.4, 0, 0]],
+  ['g_rail', -2.2, 1.9, 1, 'wall'], ['g_shelf', 0.4, 2.4, 1, 'wall'], [['g_pots', -0.7, 0, 0], ['g_book', 0.32, 0, 0], ['g_lantern', 1.0, 0, 0]],
   ['g_ivy', 0.5, 3.9, 1, 'wall'], ['g_basket', 2.65, 3.6, 1, 'wall'],
   ['g_creeper', -4.1, 1.8, 1, 'wall'], ['g_creeper', 4.1, 1.8, 1, 'wall'], ['g_pads', -2.2, 4.1, 1, 'wall'], ['g_pads', 3.9, 4.4, 0, 'wall'], ['g_lamp', 2.05, 3.5, 0, 'wall'],
 ];

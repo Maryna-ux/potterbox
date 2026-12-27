@@ -3,7 +3,7 @@ import './style.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SCENES, DEFS } from './scenes/index.js';
-import { ROOM, SPOT, dims, isLoose, hungOn, floating, placeByRay, autoPlace, descendants, relativeTo, ridersAt, expandLayout } from './logic.js';
+import { ROOM, dims, isLoose, boardAt, hungOn, floating, placeByRay, autoPlace, descendants, relativeTo, ridersAt, expandLayout } from './logic.js';
 import { buildRoom } from './room.js';
 import { count } from './stats.js';
 import { makeSky } from './sky.js';
@@ -42,14 +42,14 @@ const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
 const headroom = () => innerWidth <= 1000 ? 195 : 72; // where the tip of the roof may start, clear of the buttons
 const ROOF = 0.4; // the walls reach this much further above the middle of the room than the floor does below it
 const cam = { az: Math.PI / 4, el: 0.56, zoom: 1, px: 0, py: 0, scale: 50 };
-const PORCH = 1.25; // screen height, in room units, that the sign wall needs below the floor
-let foot = PORCH; // what is kept free for it now: nothing while it is in the box
+const RISE = 0.3; // the name board stands this much above the corner of the room, in room units on the screen
+let rise = 0; // what is kept free for it now: nothing while it is in the box
 function frameCamera() {
   const W = innerWidth, Hh = innerHeight, small = W <= 1000;
   const bottom = $('box').offsetHeight, top = headroom();
-  cam.scale = Math.min((W - 20) / 15.4, (Hh - bottom - top) / (8.5 + foot + ROOM.h * 0.85)) * cam.zoom;
+  cam.scale = Math.min((W - 20) / 15.4, (Hh - bottom - top) / (8.5 + rise + ROOM.h * 0.85)) * cam.zoom;
   if (cam.zoom === 1) cam.px = cam.py = 0;
-  const s = cam.scale, cy = (Hh - bottom + top - foot * s / cam.zoom) / 2 + ROOF * s / cam.zoom - Hh / 2; // free area centre, px below screen centre
+  const s = cam.scale, cy = (Hh - bottom + top) / 2 + (ROOF + rise / 2) * s / cam.zoom - Hh / 2; // free area centre, px below screen centre
   camera.left = -W / 2 / s + cam.px; camera.right = W / 2 / s + cam.px;
   camera.top = (Hh / 2 + cy) / s + cam.py; camera.bottom = -(Hh / 2 - cy) / s + cam.py;
   const c = Math.cos(cam.el);
@@ -112,11 +112,13 @@ function loadItems(id) {
   const save = readJSON(saveKey(id)), known = (save?.items || []).filter((i) => own.has(i.id) && [i.x, i.y, i.z].every(Number.isFinite));
   const list = known.filter((i) => i.parent === null || known.some((h) => h.uid === i.parent));
   nextUid = Math.max(nextUid, ...list.map((i) => i.uid + 1));
-  if (!(save?.v >= 3)) { // for a while the sign wall was put up by itself; it belongs in the box until the player takes it out
-    const spot = list.find((i) => DEFS[i.id].kind === 'spot' && i.x === SPOT.x && i.y === SPOT.y);
+  if (!(save?.v >= 3)) { // for a while the sign's place was put up by itself; it belongs in the box until the player takes it out
+    const spot = list.find((i) => DEFS[i.id].kind === 'spot' && i.x === -1.25 && i.y === -2.95);
     for (const i of list) if (DEFS[i.id].kind === 'sign' && (spot ? i.parent === spot.uid : i.z && i.parent === null)) Object.assign(i, floating());
     if (spot) list.splice(list.indexOf(spot), 1);
   }
+  for (const i of list) if (DEFS[i.id].kind === 'spot') Object.assign(i, boardAt()); // it used to be a separate wall that could stand anywhere
+  for (const i of list) if (DEFS[i.id].kind === 'sign' && (i.parent !== null || i.z)) Object.assign(i, i.parent !== null ? hungOn(list.find((h) => h.uid === i.parent)) : floating());
   return list;
 }
 function enter(id) {
@@ -127,7 +129,7 @@ function enter(id) {
   document.body.style.setProperty('--day', place.day); document.body.style.setProperty('--dark', place.night);
   document.title = `Potterbox: ${place.name}`;
   history = histories[place.id] ||= []; tab = place.cats[0][0]; selected = null; cheerUntil = 0; cam.zoom = 1; cam.az = Math.PI / 4; cam.el = 0.56;
-  makeThumbs(); items = loadItems(place.id); items.forEach(view); foot = spotItem() ? PORCH : 0;
+  makeThumbs(); items = loadItems(place.id); items.forEach(view); rise = spotItem() ? RISE : 0;
   $('scenes').replaceChildren(...SCENES.map((s) => { const b = document.createElement('button'); b.textContent = s.name; b.dataset.scene = s.id; b.setAttribute('aria-pressed', s === place); b.onclick = () => { if (s !== place && !drag) { enter(s.id); count(`scene-${s.id}`, `Scene: ${s.name}`); } }; return b; }));
   $('cards').scrollLeft = 0; refresh(); frameCamera();
   if (!items.length) toast('Drag things out of the box and into the room. Press R to rotate');
@@ -262,40 +264,27 @@ function paint(v, red) {
   v.root.traverse((m) => { if (m.isMesh) { if (red) { m.userData.mat = m.material; m.material = ghost; } else m.material = m.userData.mat; } });
 }
 
-/* The sign and its wall: attached, or wherever the player left them (see SPOT and DOCK in logic.js). */
+/* The sign: on its board, or wherever the player left it (see hungOn and floating in logic.js). */
 function hang(it, px, py) {
   const [w, h] = DEFS[it.id].size, c = camera, fit = THREE.MathUtils.clamp;
   const x = c.left + (px / innerWidth) * (c.right - c.left), y = c.top - (py / innerHeight) * (c.top - c.bottom);
   const spot = spotItem();
-  if (spot) { // close to its wall, it clicks into place
-    const q = hungOn({ ...spot, ...spotAt(spot) }), [hx, hy] = toScreen(q.x, q.y, q.z);
-    if (Math.hypot(px - hx, py - hy) < 1.9 * cam.scale) return { ...it, ...hungOn(spot), ok: true };
+  if (spot) { // close to the board, it clicks into place
+    const q = hungOn(spot), [hx, hy] = toScreen(q.x, q.y, q.z);
+    if (Math.hypot(px - hx, py - hy) < 2.8 * cam.scale) return { ...it, ...q, ok: true };
   }
   return { ...it, x: fit(x, c.left + w / 2, c.right - w / 2), y: fit(y, c.bottom, c.top - h), z: 0, r: 0, parent: null, ok: true };
 }
 const axis = new THREE.Vector3();
-/** Where the wall shows: a detached one is kept inside the window, above the box. */
-function spotAt({ x, y, z }) {
-  if (x === SPOT.x && y === SPOT.y) return { x, y, z };
-  const e = camera.matrixWorld.elements, [w, h] = [3.15, 1.6], s = cam.scale / cam.zoom, clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mid = ROOM.h / 2 - 0.4;
-  const roof = (innerHeight - $('box').offsetHeight + headroom() - foot * s) / 2 / s + ROOF, a = x * e[0] + z * e[2], b = x * e[4] + (y - mid) * e[5] + z * e[6]; // where it is on the screen
-  const a2 = clampTo(a, -innerWidth / 2 / s + w, innerWidth / 2 / s - w), b2 = clampTo(b, roof - (innerHeight - $('box').offsetHeight) / s + h, roof - h * 2);
-  const nx = x + (a2 - a) / e[0]; return { x: nx, y: y + (b2 - b - (nx - x) * e[4]) / e[5], z };
-}
-/** Slide the wall in its own upright plane; near the edge of the floor it clicks back on. */
-function moveSpot(it, px, py) {
-  const { origin: o, direction: d } = aim(px, py), t = (SPOT.z - o.z) / d.z, [hx, hy] = toScreen(SPOT.x, SPOT.y, SPOT.z);
-  const at = Math.hypot(px - hx, py - hy) < 1.1 * cam.scale ? SPOT : spotAt({ x: o.x + d.x * t, y: o.y + d.y * t, z: SPOT.z });
-  return { ...it, ...at, r: 0, parent: null, ok: true };
-}
-/** A wall that arrives behind a floating sign takes it. */
+/** A board that arrives takes a floating sign, if that is close by or still where it started. */
 function catchSign(uid) {
   const sign = DEFS[find(uid).id].kind === 'spot' && items.find((i) => DEFS[i.id].kind === 'sign' && i.parent === null); if (!sign) return;
-  const root = views.get(sign.uid).root; faceCamera(sign, root);
-  const p = hang(sign, ...toScreen(...root.position)); if (p.parent !== null) applyGroup({ ...p, uid: sign.uid }, []);
+  const root = views.get(sign.uid).root, start = floating(); faceCamera(sign, root);
+  const p = sign.x === start.x && sign.y === start.y ? { ...sign, ...hungOn(find(uid)) } : hang(sign, ...toScreen(...root.position));
+  if (p.parent !== null) applyGroup({ ...p, uid: sign.uid }, []);
 }
 function faceCamera(it, root) {
-  if (it.parent !== null) { const spot = find(it.parent), q = hungOn({ ...spot, ...spotAt(spot) }); root.position.set(q.x, q.y, q.z); root.rotation.set(0, 0, 0); return; }
+  if (it.parent !== null) { root.position.copy(hungOn(find(it.parent))); root.rotation.set(0, 0, 0); return; }
   const half = innerWidth / 2 / cam.scale * cam.zoom - DEFS[it.id].size[0] / 2, x = THREE.MathUtils.clamp(it.x, -half, half); // stays on screen in a narrower window
   root.quaternion.copy(camera.quaternion);
   root.position.set(0, ROOM.h / 2 - 0.4, 0).addScaledVector(axis.setFromMatrixColumn(camera.matrixWorld, 0), x)
@@ -314,7 +303,7 @@ const overBox = (y) => y > $('box').getBoundingClientRect().top;
 function moveDrag(x, y) {
   drag.x = x; drag.y = y;
   const it = find(drag.uid), group = new Set([drag.uid, ...drag.rels.map((q) => q.uid)]);
-  const kind = DEFS[it.id].kind, p = kind === 'sign' ? hang(it, x + drag.off[0], y + drag.off[1]) : kind === 'spot' ? moveSpot(it, x + drag.off[0], y + drag.off[1]) : placeByRay(DEFS, { ...it }, plain(aim(x + drag.off[0], y + drag.off[1])), items.filter((i) => !group.has(i.uid)), drag.rels, { auto: drag.auto });
+  const kind = DEFS[it.id].kind, p = kind === 'sign' ? hang(it, x + drag.off[0], y + drag.off[1]) : kind === 'spot' ? { ...it, ...boardAt(), ok: true } : placeByRay(DEFS, { ...it }, plain(aim(x + drag.off[0], y + drag.off[1])), items.filter((i) => !group.has(i.uid)), drag.rels, { auto: drag.auto });
   drag.place = p; applyGroup(p, drag.rels);
   const inBox = overBox(y);
   group.forEach((u) => { const v = views.get(u); paint(v, !p.ok && !inBox); v.root.visible = !inBox; });
@@ -416,7 +405,9 @@ $('decorate').onclick = () => {
   const before = snapshot();
   items = expandLayout(DEFS, place.example).map((i) => ({ ...i, uid: i.uid + nextUid, parent: i.parent === null ? null : i.parent + nextUid }));
   nextUid += items.length + 1; selected = null;
-  items.push(...JSON.parse(before).filter((i) => DEFS[i.id].optional)); // the sign and its wall stay as they are
+  for (const kind of ['spot', 'sign']) { // the name board first, then the sign on it
+    const def = place.catalog.find((d) => d.kind === kind), { ok, ...it } = autoPlace(DEFS, { uid: nextUid++, id: def.id, x: 0, y: 0, z: 0, r: 0, parent: null, on: !!def.on }, items); items.push(it);
+  }
   syncViews();
   items.forEach((i, n) => { views.get(i.uid).pop = -n * 0.05; }); // cascade in
   commit(before); count('decorate', 'Decorate for me');
@@ -441,12 +432,13 @@ function render(dt) {
   dusk = mix(dusk, +night, 1 - Math.exp(-dt * 4));
   sun.intensity = mix(1.9, 0.4, dusk); sun.color.set('#fff1d6').lerp(new THREE.Color('#8fb0ff'), dusk);
   hemi.intensity = mix(0.6, 0.25, dusk); scene.environmentIntensity = mix(0.36, 0.12, dusk);
-  const want = drag ? foot : spotItem() ? PORCH : 0; // the room grows a little when the wall is in the box
-  if (want !== foot) { foot = !dt || calm || Math.abs(want - foot) < 0.004 ? want : mix(foot, want, 1 - Math.exp(-dt * 9)); frameCamera(); }
+  const want = drag ? rise : spotItem() ? RISE : 0, board = spotItem(); // the room makes a little space for the board
+  if (want !== rise) { rise = !dt || calm || Math.abs(want - rise) < 0.002 ? want : mix(rise, want, 1 - Math.exp(-dt * 9)); frameCamera(); }
+  if (board) views.get(board.uid).p.emblem.visible = !items.some((i) => i.parent === board.uid && views.get(i.uid).root.visible);
   const glowing = [];
   for (const it of items) {
     const v = views.get(it.uid), def = DEFS[it.id], cheer = def.alive && clock < cheerUntil;
-    if (def.kind === 'sign') faceCamera(it, v.root); else if (def.kind === 'spot') v.root.position.copy(spotAt(it)); else {
+    if (def.kind === 'sign') faceCamera(it, v.root); else if (def.kind === 'spot') v.root.position.copy(boardAt()); else {
       v.root.position.lerp(v3.set(it.x, it.y, it.z), dt ? ease : 1);
       const target = it.r * Math.PI / 2, gap = Math.atan2(Math.sin(target - v.root.rotation.y), Math.cos(target - v.root.rotation.y));
       v.root.rotation.y += gap * (dt ? ease : 1);

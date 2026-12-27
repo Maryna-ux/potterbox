@@ -21,7 +21,7 @@ function plan(c, text, w, h) {
   rows.forEach(([mine, len]) => mine.forEach((l) => letters.push({ ...l, x: l.x + (wide - len) / 2 })));
   const top = letters.filter((l) => l.line === 0), low = top.filter((l, i) => i && /[aceimnorsuvwxz]/.test(l.ch)); // stars sit over short letters
   [low[Math.floor(low.length * 0.3)], low.at(-1)].forEach((l, i) => l && stars.push([l.x, 17, i ? 8 : 10]));
-  const W = wide + 30, H = 74 + (rows.length - 1) * 62 + 24, s = Math.min(w * PX / W, h * PX / H);
+  const W = wide + 30, H = 74 + (rows.length - 1) * 62 + 34, s = Math.min(w * PX / W, h * PX / H);
   return { letters, stars, s, ox: (w * PX - W * s) / 2 + 15 * s, oy: (h * PX - H * s) / 2 };
 }
 const starPath = (c, x, y, r) => { const q = r * 0.18; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x + q, y - q, x + r, y); c.quadraticCurveTo(x + q, y + q, x, y + r); c.quadraticCurveTo(x - q, y + q, x - r, y); c.quadraticCurveTo(x - q, y - q, x, y - r); c.closePath(); };
@@ -53,8 +53,8 @@ function face(text, w, h) {
   return m;
 }
 
-/** A catalogue entry for a scene. It hangs on the scene's sign wall (porch.js) or floats; see DOCK in logic.js. */
-export function roomSign(scene, text, [w, h] = [5.3, 2.2]) {
+/** A catalogue entry for a scene. It sits on the scene's name board (crown.js) or floats; see hungOn in logic.js. */
+export function roomSign(scene, text, [w, h] = [4.6, 1.95]) {
   let panel, side;
   return {
     id: `sign_${scene}`, name: 'Room sign', cat: 'sign', kind: 'sign', size: [w, h, 0.2], optional: true, act: ['Sparkle', 'Stop sparkling'],

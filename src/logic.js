@@ -5,7 +5,7 @@
 export const ROOM = { half: 5, h: 5.5 }; // h is set per scene
 const EPS = 0.02;
 
-/** The room sign and its wall hang outside the room, so they never get in the way of anything. */
+/** The room sign and its board stand outside the room, so they never get in the way of anything. */
 export const isLoose = (def) => def.kind === 'sign' || def.kind === 'spot';
 
 export const dims = (def, r) => (r % 2 ? [def.size[2], def.size[1], def.size[0]] : def.size);
@@ -145,20 +145,19 @@ export function placeByRay(defs, p, ray, others, rels = [], { auto = false } = {
   return onSurface(defs, def, { ...p, r }, support, x, z, others, rels, def.kind === 'small' ? 0.6 : 1.25);
 }
 
-/** Where the sign wall (porch.js) is attached: below the floor's front-left edge. It can be taken off and moved about in
-    its own upright plane, so its z never changes. */
-export const SPOT = { x: -1.25, y: -2.95, z: 5.75 };
-/** Where the sign hangs when its wall is attached. A sign on the wall has the wall as its parent and moves with it. */
-export const DOCK = { x: -1.65, y: -2.6, z: 5.32 };
-export const hungOn = (spot) => ({ x: spot.x + DOCK.x - SPOT.x, y: spot.y + DOCK.y - SPOT.y, z: spot.z + DOCK.z - SPOT.z, r: 0, parent: spot.uid });
-/** A sign without a wall (no parent) floats in front of the room: x and y are measured on the screen, in room units from
+/** Where the name board (crown.js) stands: on top of the right-hand wall. It is there or in the box, nowhere else. */
+export const SPOT = { x: 1.45, z: -5.125 };
+export const boardAt = () => ({ x: SPOT.x, y: ROOM.h, z: SPOT.z, r: 0, parent: null });
+/** Where the sign sits on the board. A sign on the board has it as its parent, and goes into the box with it. */
+export const hungOn = (spot) => ({ x: SPOT.x, y: ROOM.h + 0.24, z: SPOT.z + 0.385, r: 0, parent: spot.uid });
+/** A sign without a board (no parent) floats in front of the room: x and y are measured on the screen, in room units from
     the middle of the room, and z is 0. This is where it starts. */
 export const floating = () => ({ x: -4.7, y: -4.35 - (ROOM.h / 2 - 0.4) * 0.85, z: 0, r: 0, parent: null });
 
 /** Find any sensible free spot (used when a tray card is clicked instead of dragged). */
 export function autoPlace(defs, p, others) {
   const def = defs[p.id];
-  if (def.kind === 'spot') return { ...p, ...SPOT, r: 0, parent: null, ok: true };
+  if (def.kind === 'spot') return { ...p, ...boardAt(), ok: true };
   if (def.kind === 'sign') { const spot = others.find((o) => defs[o.id].kind === 'spot'); return { ...p, ...(spot ? hungOn(spot) : floating()), ok: true }; }
   const H = ROOM.half;
   const tries = [];

@@ -31,7 +31,7 @@ Pick a scene, drag things out of the moving box and arrange the room however you
 
 - **Place:** drag a thing from the box into the room. Small things can stand on tables and shelves.
 - **Use, rotate or put back:** click a thing in the room to open its menu.
-- **Room sign:** every room has a sign with its name, in the last tab. The same tab has a decorated wall to hang it on, which clicks onto the front of the room. Both start in the box and are a bonus: use the sign on its own, hang it on the wall, or drag the wall somewhere else and the sign goes with it.
+- **Room sign:** the last tab of every room has a sign with its name, and a name board made from the room's own materials that clicks onto the top of the wall. Both start in the box and are a bonus, and "Decorate for me" puts up both: use the board on its own, the sign on its own, or put the sign on the board.
 - **Zoom:** scroll, or pinch on a touch screen.
 - **Keyboard:** with a thing selected, `R` rotates it, `E` uses it and `Delete` puts it back. `Ctrl`/`Cmd` + `Z` undoes.
 - **Music** plays a music-box waltz written for this game. It is off until you turn it on. **Sound** is for the click effects.
@@ -66,7 +66,7 @@ npm test         # placement rules, model sizes, example layouts
 - `src/logic.js`: placement, collision and stacking rules, with no rendering.
 - `src/main.js`: scene, dragging, interface and saving.
 - `src/sign.js`: the name signs. Their texts are in `src/scenes/index.js`.
-- `src/porch.js`: the decorated, detachable wall for the sign in each scene.
+- `src/crown.js`: the name board on top of the wall in each scene.
 - `src/sky.js`: the snow and stars behind the room.
 - `src/music.js`: the background tune and the player for it.
 - `src/stats.js`: anonymous visit counts, on the published site only. If you publish your own copy, put your own address and GoatCounter code there.

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SCENES, DEFS } from '../src/scenes/index.js';
-import { ROOM, DOCK, SPOT, isLegal, expandLayout, placeByRay, autoPlace, relativeTo, ridersAt, descendants, surfacesOf, dims } from '../src/logic.js';
+import { ROOM, boardAt, hungOn, floating, isLegal, expandLayout, placeByRay, autoPlace, relativeTo, ridersAt, descendants, surfacesOf, dims } from '../src/logic.js';
 
 const item = (id, x, z, r = 0, extra = {}) => ({ uid: id, id, x, y: 0, z, r, parent: null, on: false, ...extra });
 // A ray parallel to the game camera's view, passing through a given point.
@@ -23,8 +23,8 @@ for (const scene of SCENES) {
       const g = new THREE.Group(), p = { seed: 1 };
       def.build(g, p);
       def.tick?.(p, 1.3, def.on ? 1 : 0);
-      const b = sizeOf(g), [w, h, d] = def.size, tol = 0.08;
-      if (b.min.x < -w / 2 - tol || b.max.x > w / 2 + tol || b.min.z < -d / 2 - tol || b.max.z > d / 2 + tol || b.min.y < -tol || b.max.y > h + tol)
+      const b = sizeOf(g), [w, h, d] = def.size, tol = 0.08, low = def.kind === 'spot' ? 0.35 : tol; // a name board laps over the top of the wall
+      if (b.min.x < -w / 2 - tol || b.max.x > w / 2 + tol || b.min.z < -d / 2 - tol || b.max.z > d / 2 + tol || b.min.y < -low || b.max.y > h + tol)
         bad.push(`${def.id} size ${def.size} got x ${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)} y ${b.min.y.toFixed(2)}..${b.max.y.toFixed(2)} z ${b.min.z.toFixed(2)}..${b.max.z.toFixed(2)}`);
       for (let t = 1.4; t < 14; t += 0.7) for (const k of [0, 0.5, 1]) def.tick?.(p, t, k);
       g.traverse((o) => assert.ok([...o.position, ...o.scale, o.rotation.x, o.rotation.y, o.rotation.z].every(Number.isFinite), `${def.id} animates to NaN`));
@@ -57,12 +57,10 @@ for (const scene of SCENES) {
     const signs = scene.catalog.filter((d) => d.optional), all = expandLayout(DEFS, scene.example);
     assert.deepEqual(signs.map((d) => d.kind), ['sign', 'spot']);
     assert.ok(!all.some((i) => DEFS[i.id].optional), 'hanging it is up to the player');
-    assert.equal(scene.total, scene.catalog.reduce((n, d) => n + d.count, 0) - 2);
+    assert.equal(scene.total, scene.catalog.reduce((n, d) => n + d.count, 0) - signs.length);
     const spot = autoPlace(DEFS, { uid: 998, id: signs[1].id, x: 0, y: 0, z: 0, r: 0, parent: null }, all); all.push(spot);
     const sign = autoPlace(DEFS, { uid: 999, id: signs[0].id, x: 0, y: 0, z: 0, r: 0, parent: null }, all);
-    ROOM.h = 5.5;
-    assert.ok(sign.ok); assert.ok(['x', 'y', 'z'].every((k) => Math.abs(sign[k] - DOCK[k]) < 1e-9), 'it goes to its own place');
-    ROOM.h = scene.height;
+    assert.ok(sign.ok); assert.deepEqual([sign.x, sign.y, sign.z, sign.parent], Object.values((({ x, y, z, parent }) => ({ x, y, z, parent }))(hungOn(spot))), 'it goes onto the board');
     assert.ok(all.every((i) => isLegal(DEFS, i, [sign])));
     ROOM.h = 5.5;
   });
@@ -127,25 +125,11 @@ test('music: every bar lasts three beats and uses known chords and notes', async
   });
 });
 
-test('every scene has a wall for its sign, dressed with its own things', async () => {
-  const { PORCHES } = await import('../src/porch.js');
-  for (const s of SCENES) {
-    assert.ok(PORCHES[s.id].props.every(([id]) => s.catalog.some((d) => d.id === id)), `${s.id}: foreign things`);
-    const g = new THREE.Group(), p = {}, def = DEFS[`spot_${s.id}`]; def.build(g, p); g.position.set(SPOT.x, SPOT.y, SPOT.z);
-    const b = sizeOf(g);
-    for (let t = 0; t < 6; t += 0.7) def.tick(p, t, 0);
-    assert.ok(b.max.y < 0.05, `${s.id}: rises above the floor (${b.max.y.toFixed(2)})`);
-    assert.ok(b.min.x > -5.3 && b.max.x < 2.8 && b.max.z < 6.7, `${s.id}: too wide (${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)}, z ${b.max.z.toFixed(2)})`);
-  }
-});
-
-test('the sign hangs on its wall, travels with it, and floats without it', () => {
+test('the sign sits on its board, goes with it, and floats without it', () => {
   const blank = { x: 0, y: 0, z: 0, r: 0, parent: null };
-  const spot = { ...autoPlace(DEFS, { uid: 1, id: 'spot_office', ...blank }, []) }, sign = autoPlace(DEFS, { uid: 2, id: 'sign_office', ...blank }, [spot]);
-  assert.equal(sign.parent, 1); assert.deepEqual(descendants([spot, sign], 1), [sign]);
-  const [moved] = ridersAt({ ...spot, x: spot.x + 3, y: spot.y + 1 }, relativeTo(spot, [sign]));
-  assert.ok(Math.abs(moved.x - DOCK.x - 3) < 1e-9 && Math.abs(moved.y - DOCK.y - 1) < 1e-9 && Math.abs(moved.z - DOCK.z) < 1e-9);
-  const free = autoPlace(DEFS, { uid: 3, id: 'sign_office', ...blank }, []); assert.equal(free.parent, null); assert.equal(free.z, 0);
+  const spot = autoPlace(DEFS, { uid: 1, id: 'spot_office', ...blank }, []), sign = autoPlace(DEFS, { uid: 2, id: 'sign_office', ...blank }, [spot]);
+  assert.equal(spot.y, boardAt().y); assert.equal(sign.parent, 1); assert.deepEqual(descendants([spot, sign], 1), [sign]);
+  const free = autoPlace(DEFS, { uid: 3, id: 'sign_office', ...blank }, []); assert.equal(free.parent, null); assert.deepEqual([free.x, free.y], [floating().x, floating().y]);
 });
 
 test('a mandrake screams only while it is out of its pot, and turns to the player', () => {
@@ -160,4 +144,40 @@ test('a mandrake screams only while it is out of its pot, and turns to the playe
     assert.ok(f.x > 0.35 && f.z > 0.35, `faces away when turned ${r}`);
     def.tick(p, 7, 0); assert.ok(p.waves.every((w) => !w.visible) && !p.shut[0].visible, 'quiet once replanted');
   }
+});
+
+test('a waving hand never goes into the head, hair, hat or earmuffs', () => {
+  const v = new THREE.Vector3(), bad = [];
+  const toMouth = ['n_umbridge', 'q_hooch']; // a cough behind the hand and a whistle, on purpose
+  for (const def of SCENES.flatMap((s) => s.catalog).filter((d) => (d.wave || d.id === 'o_dobby') && !toMouth.includes(d.id))) {
+    const g = new THREE.Group(), p = { seed: 0 };
+    def.build(g, p);
+    if (!p.armR || !p.head) continue;
+    let gap = 9;
+    for (let t = 0; t < 4; t += 0.13) {
+      def.tick(p, t, 1); g.updateMatrixWorld(true);
+      const toArm = p.armR.matrixWorld.clone().invert();
+      p.head.traverse((m) => {
+        if (!m.isMesh) return;
+        const at = m.geometry.attributes.position, M = toArm.clone().multiply(m.matrixWorld);
+        for (let i = 0; i < at.count; i += 3) { v.fromBufferAttribute(at, i).applyMatrix4(M); gap = Math.min(gap, Math.hypot(v.x, v.y + 0.55, v.z) - 0.095); }
+      });
+    }
+    if (gap < 0.02) bad.push(`${def.id} ${gap.toFixed(3)}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('every scene has a name board that stays inside the outline of the room', () => {
+  const up = (x, y, z) => y * Math.cos(0.56) - (x + z) * Math.SQRT1_2 * Math.sin(0.56), bad = []; // height on the screen
+  for (const s of SCENES) {
+    ROOM.h = s.height; const g = new THREE.Group(), p = {}, v = new THREE.Vector3(); let top = -99;
+    DEFS[`spot_${s.id}`].build(g, p); g.position.copy(boardAt()); g.updateMatrixWorld(true);
+    g.traverse((m) => { const a = m.geometry?.attributes.position; if (a) for (let i = 0; i < a.count; i += 2) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); top = Math.max(top, up(v.x, v.y, v.z)); } });
+    const b = new THREE.Box3().setFromObject(g, true), over = top - up(-5, s.height, -5);
+    if (over > 0.75) bad.push(`${s.id}: ${over.toFixed(2)} above the corner`);
+    if (b.min.x < -2.2 || b.max.x > 5.15 || b.min.y < s.height - 0.36 || b.max.z > -4.4) bad.push(`${s.id}: x ${b.min.x.toFixed(2)}..${b.max.x.toFixed(2)} y from ${(b.min.y - s.height).toFixed(2)} z to ${b.max.z.toFixed(2)}`);
+    if (!p.emblem.children.length) bad.push(`${s.id}: nothing to see without the sign`);
+  }
+  ROOM.h = 5.5; assert.deepEqual(bad, []);
 });

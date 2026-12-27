@@ -2,14 +2,19 @@
 import { box, cyl, ball, tor, cap, group, C, ring } from './kit.js';
 
 const { PI, sin, cos } = Math;
+/** The right arm, from hanging down (k = 0) to waving (k = 1): out to the side and a little forward, so the hand stays clear of hair, hats and earmuffs. */
+export const waveArm = (p, q, k) => {
+  p.armR.position.x = p.rest[2] + k * 0.08;
+  p.armR.rotation.x = p.rest[0] * (1 - k) + k * 0.6;
+  p.armR.rotation.z = p.rest[1] * (1 - k) + k * (2.25 + sin(q * 8) * 0.25);
+};
 /** Idle sway, plus a wave when switched on. Needs p.body, p.head, p.armR and p.rest. */
 const waveTick = (p, t, k) => {
   const q = t + p.seed;
   p.body.scale.y = 1 + sin(q * 1.8) * 0.012;
   p.head.rotation.z = sin(q * 0.7) * 0.05 + k * sin(q * 5) * 0.07;
   p.head.rotation.y = sin(q * 0.43) * 0.16 * (1 - k);
-  p.armR.rotation.x = p.rest[0] * (1 - k);
-  p.armR.rotation.z = p.rest[1] * (1 - k) + k * (2.45 + sin(q * 8) * 0.25);
+  waveArm(p, q, k);
 };
 export const waves = { alive: true, wave: true, act: ['Wave', 'Stop waving'], tick: waveTick };
 
@@ -88,7 +93,7 @@ export function person(g, p, o = {}) {
   };
   const armL = arm(-1), armR = arm(1);
   const head = face(body, 0, 1.52, 0.02, o);
-  Object.assign(p, { b, body, head, armL, armR, rest: [armR.rotation.x, armR.rotation.z] });
+  Object.assign(p, { b, body, head, armL, armR, rest: [armR.rotation.x, armR.rotation.z, armR.position.x] });
   return p;
 }
 export const wand = (arm, c = '#6b4327') => cyl(arm, 0.01, 0.022, 0.42, 0, -0.62, 0.3, c, { rot: [1.35, 0, 0] });
