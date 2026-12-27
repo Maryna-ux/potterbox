@@ -188,7 +188,7 @@ function refresh() {
   $('tabs').replaceChildren(...place.cats.map(([id, name]) => {
     const b = document.createElement('button'), n = place.catalog.filter((d) => d.cat === id).reduce((a, d) => a + left(d.id), 0);
     b.role = 'tab'; b.setAttribute('aria-selected', id === tab); b.append(name);
-    const c = document.createElement('span'); c.textContent = n || '✓'; c.classList.toggle('done', !n); b.append(c);
+    const c = document.createElement('span'); c.textContent = n || '✓'; b.append(c);
     b.onclick = () => { tab = id; refresh(); $('cards').scrollLeft = 0; };
     return b;
   }));
