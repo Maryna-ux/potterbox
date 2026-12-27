@@ -31,7 +31,7 @@ h1 .face { fill: url(#gold); stroke: url(#gold); stroke-width: 2.5; }
 #tools button { display: flex; align-items: center; gap: 7px; }
 #tools svg { flex: none; }
 #tools [aria-pressed=false] .on, #tools [aria-pressed=true] .off, body.night .moon, body:not(.night) .sun { display: none; }
-@media (max-width: 1330px) { :is(#undo, #night, #music, #sound) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } } /* the familiar ones go without words when space is short */
+:is(#undo, #night, #music, #sound) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the familiar four are icons only, their names show on hover and are read aloud */
 #github { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 9px 14px; border-radius: 12px; background: var(--card); color: var(--ink); text-decoration: none; }
 #github:hover { background: #fff; }
 #github:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

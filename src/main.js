@@ -39,15 +39,17 @@ scene.add(hemi, sun);
 const lamps = Array.from({ length: 7 }, () => { const l = new THREE.PointLight('#fff', 0, 9, 1.6); scene.add(l); return l; });
 
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 90);
+const headroom = () => innerWidth <= 1000 ? 195 : 72; // where the tip of the roof may start, clear of the buttons
+const ROOF = 0.4; // the walls reach this much further above the middle of the room than the floor does below it
 const cam = { az: Math.PI / 4, el: 0.56, zoom: 1, px: 0, py: 0, scale: 50 };
 const PORCH = 1.25; // screen height, in room units, that the sign wall needs below the floor
 let foot = PORCH; // what is kept free for it now: nothing while it is in the box
 function frameCamera() {
   const W = innerWidth, Hh = innerHeight, small = W <= 1000;
-  const bottom = $('box').offsetHeight, top = small ? 195 : 64;
-  cam.scale = Math.min((W - 20) / 15.4, (Hh - bottom - top) / (7.9 + foot + ROOM.h * 0.85)) * cam.zoom;
+  const bottom = $('box').offsetHeight, top = headroom();
+  cam.scale = Math.min((W - 20) / 15.4, (Hh - bottom - top) / (8.5 + foot + ROOM.h * 0.85)) * cam.zoom;
   if (cam.zoom === 1) cam.px = cam.py = 0;
-  const s = cam.scale, cy = (Hh - bottom + top - foot * s / cam.zoom) / 2 - Hh / 2; // free area centre, px below screen centre
+  const s = cam.scale, cy = (Hh - bottom + top - foot * s / cam.zoom) / 2 + ROOF * s / cam.zoom - Hh / 2; // free area centre, px below screen centre
   camera.left = -W / 2 / s + cam.px; camera.right = W / 2 / s + cam.px;
   camera.top = (Hh / 2 + cy) / s + cam.py; camera.bottom = -(Hh / 2 - cy) / s + cam.py;
   const c = Math.cos(cam.el);
@@ -276,7 +278,7 @@ const axis = new THREE.Vector3();
 function spotAt({ x, y, z }) {
   if (x === SPOT.x && y === SPOT.y) return { x, y, z };
   const e = camera.matrixWorld.elements, [w, h] = [3.15, 1.6], s = cam.scale / cam.zoom, clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mid = ROOM.h / 2 - 0.4;
-  const roof = (innerHeight - $('box').offsetHeight + (innerWidth <= 1000 ? 195 : 64) - foot * s) / 2 / s, a = x * e[0] + z * e[2], b = x * e[4] + (y - mid) * e[5] + z * e[6]; // where it is on the screen
+  const roof = (innerHeight - $('box').offsetHeight + headroom() - foot * s) / 2 / s + ROOF, a = x * e[0] + z * e[2], b = x * e[4] + (y - mid) * e[5] + z * e[6]; // where it is on the screen
   const a2 = clampTo(a, -innerWidth / 2 / s + w, innerWidth / 2 / s - w), b2 = clampTo(b, roof - (innerHeight - $('box').offsetHeight) / s + h, roof - h * 2);
   const nx = x + (a2 - a) / e[0]; return { x: nx, y: y + (b2 - b - (nx - x) * e[4]) / e[5], z };
 }
