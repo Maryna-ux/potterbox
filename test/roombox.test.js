@@ -181,3 +181,12 @@ test('every scene has a name board that stays inside the outline of the room', (
   }
   ROOM.h = 5.5; assert.deepEqual(bad, []);
 });
+
+test('mandrakes leap out of their pots when the room is finished, and land back in them', () => {
+  const def = DEFS.g_mandrake, g = new THREE.Group(), p = { seed: 1 }; def.build(g, p);
+  let high = 0, low = 9; p.joy = 1;
+  for (let t = 1; t < 6; t += 0.01) { def.tick(p, t, 0); high = Math.max(high, p.m.position.y); low = Math.min(low, p.m.position.y); assert.ok(p.waves.every((w) => !w.visible), 'happy, not screaming'); }
+  assert.ok(high > 1.1 && low < 0.05, `${low}..${high}`);
+  p.joy = 0; def.tick(p, 7, 0); assert.ok(Math.abs(p.m.position.y) < 0.01 && p.root.scale.y < 0.7 && p.soil.every((d) => !d.visible), 'back in the pot');
+  def.tick(p, 8, 1); const y = p.m.position.y; p.joy = 1; def.tick(p, 8, 1); assert.equal(p.m.position.y, y, 'one that is out keeps screaming');
+});

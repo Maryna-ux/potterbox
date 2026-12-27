@@ -448,6 +448,7 @@ function render(dt) {
     const p = Math.max(0, v.pop), b = p < 1 ? Math.sin(p * Math.PI * 2.5) * (1 - p) * 0.16 : 0, grow = v.pop < 0 ? 0.001 : 1;
     v.body.scale.set((1 + b) * grow, (1 - b) * grow, (1 + b) * grow);
     v.body.position.y = cheer && !calm ? Math.abs(Math.sin(clock * 6 + v.p.seed)) * 0.25 : 0;
+    if (def.party) v.p.joy = mix(v.p.joy || 0, clock < cheerUntil && !calm ? 1 : 0, Math.min(1, dt * 6)); // joins in the celebration in its own way
     def.tick?.(v.p, t, v.k);
     if (def.light && v.k > 0.02 && v.root.visible) glowing.push([def.light, v]);
   }

@@ -58,6 +58,19 @@ function scream(p, t, k) {
   p.tears.forEach((d, i) => { const u = (c - 0.1 - (i >> 1) * 0.35) / 0.5, side = i % 2 ? 1 : -1, on = k > 0.3 && u > 0 && u < 1; d.visible = on; d.position.set(side * (0.1 + (on ? u * 0.34 : 0)), -0.17 + (on ? u * 0.4 - u * u * 0.75 : 0), 0.13); d.scale.set(...(on ? [0.02, 0.03, 0.02] : [0.001, 0.001, 0.001])); });
   p.soil.forEach((d, i) => { const u = (c - i * 0.05) / 0.7, on = k > 0.1 && u > 0 && u < 1, a = i * 2.4 + p.seed, q = 0.1 + (on ? u * 0.36 : 0); d.visible = on; d.position.set(cos(a) * q, on ? 0.6 + u * 0.45 - u * u * 1.02 : 0.45, sin(a) * q); });
 }
+/** The room is finished: it leaps out of its pot, arms up, and dives back in. p.joy (0 to 1) comes from main.js. A mandrake that is already out keeps screaming. */
+function leap(p, t, k) {
+  const j = (p.joy || 0) * (1 - k); if (j < 0.01) return;
+  const turn = t * 4.4 + p.seed * 1.7, h = j * abs(sin(turn)), out = smooth(h / 0.6), side = Math.floor(turn / PI) % 2 ? 1 : -1; // it leans the other way on every jump
+  const turned = PI / 4 - (p.g.parent?.rotation.y || 0);
+  p.m.position.y = h * 1.25; p.m.scale.setScalar(1 + out * 0.38); p.m.rotation.set(0, j * Math.atan2(sin(turned), cos(turned)), side * out * 0.2);
+  p.root.scale.y = 0.68 + 0.32 * out;
+  p.arms.forEach((a, i) => { a.rotation.z = out * ((i ? 1 : -1) * (0.9 + sin(t * 18) * 0.3)); });
+  p.legs.forEach((l, i) => { l.rotation.x = out * sin(t * 16 + i * PI) * 0.7; });
+  p.lv.forEach((l) => { l.rotation.z += out * cos(turn) * side * 0.25; });
+  p.mouth.scale.set(0.05 * (1 + 0.3 * out), 0.05 * (0.3 + 0.75 * out), 0.03);
+  p.soil.forEach((d, i) => { const u = (turn % PI) / PI * 1.3 - i * 0.03, on = j > 0.3 && u > 0 && u < 1, a = i * 2.4 + p.seed, q = 0.1 + (on ? u * 0.36 : 0); d.visible = on; d.position.set(cos(a) * q, on ? 0.6 + u * 0.45 - u * u * 1.02 : 0.45, sin(a) * q); });
+}
 /** The beige greenhouse coat the class wears over its uniform, buttoned up, with the house tie showing at the neck. */
 const COAT = '#dcc69c', SEAM = '#bfa474', BUTTON = '#7d5f3c';
 const inCoat = (look, muffs) => ({
@@ -112,12 +125,12 @@ const catalog = [
   {
     id: 'g_mandrake', name: 'Mandrake', cat: 'plants', kind: 'small', size: [0.8, 0.95, 0.8], count: 5, act: ['Pull up!', 'Replant'], shriek: true,
     build(g, p) { p.pot = group(g); pot(p.pot, 0.3, 0.5); mandrake(group(g, 0, 0.5, 0), p); screamParts(g, p); },
-    tick: scream,
+    party: true, tick(p, t, k) { scream(p, t, k); leap(p, t, k); },
   },
   {
-    id: 'g_asleep', name: 'Tucked-in mandrake', cat: 'plants', kind: 'small', size: [0.95, 1.2, 0.95],
+    id: 'g_asleep', name: 'Tucked-in mandrake', cat: 'plants', kind: 'small', size: [0.95, 1.2, 0.95], party: true,
     build(g, p) { pot(g, 0.42, 0.55, 0, 0, '#8d6a9f'); mandrake(group(g, 0, 0.86, 0), p, true); tor(g, 0.17, 0.075, 0, 0.56, 0, C.red, { rot: [PI / 2, 0, 0], rough: 1 }); box(g, 0.13, 0.26, 0.05, 0.12, 0.36, 0.41, C.red, { r: 0.02, rough: 1 }); },
-    tick(p, t) { p.m.rotation.z = sin(t * 0.9) * 0.05; p.m.position.y = sin(t * 1.8) * 0.012; },
+    tick(p, t) { p.m.rotation.z = sin(t * 0.9) * 0.05; const h = (p.joy || 0) * abs(sin(t * 4.4 + p.seed)); p.m.position.y = sin(t * 1.8) * 0.012 + h * 0.6; p.arms.forEach((a, i) => { a.rotation.z = h * (i ? 1 : -1); }); },
   },
   {
     id: 'g_tentacula', name: 'Venomous Tentacula', cat: 'plants', kind: 'floor', size: [2.25, 3, 2.25], act: ['Provoke', 'Calm down'],
