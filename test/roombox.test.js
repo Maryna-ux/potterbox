@@ -190,3 +190,13 @@ test('mandrakes leap out of their pots when the room is finished, and land back 
   p.joy = 0; def.tick(p, 7, 0); assert.ok(Math.abs(p.m.position.y) < 0.01 && p.root.scale.y < 0.7 && p.soil.every((d) => !d.visible), 'back in the pot');
   def.tick(p, 8, 1); const y = p.m.position.y; p.joy = 1; def.tick(p, 8, 1); assert.equal(p.m.position.y, y, 'one that is out keeps screaming');
 });
+
+test('the wall staircases glide sideways in one piece and never wave', () => {
+  const def = DEFS.h_flight;
+  for (const r of [0, 1]) {
+    const root = new THREE.Group(), g = new THREE.Group(), p = { seed: 1.7 }; root.add(g); root.rotation.y = r * Math.PI / 2; def.build(g, p); def.tick(p, 0.1, 1);
+    const shape = p.s.map((m) => m.position.y).join(), xs = [];
+    for (let t = 0.2; t < 25; t += 0.1) { def.tick(p, t, 1); xs.push(p.f.position.x); assert.equal(p.s.map((m) => m.position.y).join(), shape); assert.deepEqual([p.f.position.y, p.f.position.z, p.f.rotation.y], [0, 0, 0]); }
+    assert.ok(Math.max(...xs) - Math.min(...xs) > 0.8, 'it does move');
+  }
+});

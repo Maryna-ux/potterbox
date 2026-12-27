@@ -98,13 +98,13 @@ const SHELLS = {
     box(g, 2 * H + T, 0.4, 2 * H + T, -T / 2, -0.46, -T / 2, '#4a3524', { r: 0.04 });
     blocks(g, 40, [2.46, 0.08, 0.96], (i) => { const r = (i / 4) | 0; return [-H + 2.5 * (i % 4) + 1.25, -0.04, -H + r + 0.5, pickFrom(['#8d6a48', '#81603f', '#967250', '#7a5a3b'], i)]; }, 0.95);
     walls(g, (w, off, side) => {
-      slab(w, off, ROOM.h + 0.06, -0.06, '#6f6a60');
-      // rounded fieldstones, laid in uneven courses
+      slab(w, off, ROOM.h + 0.06, -0.06, '#928b7d');
+      // rounded fieldstones, laid in uneven courses; all close in colour, so a full room stays easy to read
       const n = 13 * 9, im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshStandardMaterial({ roughness: 0.95 }), n);
       for (let i = 0; i < n; i++) {
         const r = (i / 13) | 0, x = -H + 0.385 + (i % 13) * 0.769, y = 0.34 + r * 0.66;
-        m.makeScale(0.36 + (i * 7 % 5) * 0.012, 0.3, 0.05); m.setPosition(x, y + ((i * 5) % 3) * 0.03, -H - 0.01);
-        im.setMatrixAt(i, m); im.setColorAt(i, c.set(pickFrom(['#a39c8c', '#948d7e', '#b0a897', '#8b8578', '#9d9482'], i + side * 41)));
+        m.makeScale(0.36 + (i * 7 % 5) * 0.012, 0.3, 0.03); m.setPosition(x, y + ((i * 5) % 3) * 0.03, -H - 0.01);
+        im.setMatrixAt(i, m); im.setColorAt(i, c.set(pickFrom(['#a19988', '#9c9585', '#a59d8c', '#99917f', '#9f9787'], i + side * 41)));
       }
       im.receiveShadow = true; w.add(im);
       box(w, 2 * H, 0.22, 0.1, 0, 0, -H, '#5f442d', { r: 0.03 }); [-4.85, 4.85].forEach((x) => box(w, 0.26, ROOM.h, 0.1, x, 0, -H, '#5f442d', { r: 0.03 }));

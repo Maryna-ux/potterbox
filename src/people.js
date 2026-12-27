@@ -1,5 +1,5 @@
 // Little round-headed witches and wizards, plus the owls that carry their post.
-import { box, cyl, ball, tor, cap, group, C, ring } from './kit.js';
+import { box, cyl, ball, tor, cap, group, smooth, C, ring } from './kit.js';
 
 const { PI, sin, cos } = Math;
 /** The right arm, from hanging down (k = 0) to waving (k = 1): out to the side and a little forward, so the hand stays clear of hair, hats and earmuffs. */
@@ -108,6 +108,32 @@ export const LOOKS = {
 };
 export const kid = { cat: 'people', kind: 'floor', size: [1.25, 2.15, 1.25], ...waves };
 export const adult = { ...kid, size: [1.5, 3, 1.5] };
+
+const cloth = { rough: 1 };
+/** Professor McGonagall and her tabby cat. She keeps the shape the player chose during a celebration (wave: false). */
+export const mcgonagall = (id, s, look) => ({
+  ...adult, id, name: 'Professor McGonagall', size: [s * 1.25, 3.1, 1.5], act: ['Turn into a cat', 'Turn back'], wave: false,
+  build(g, p) {
+    person(p.hu = group(g), p, { s, style: 'bun', stern: true, ...look });
+    const c = p.c = group(g), F = '#9a9590', D = '#5f5b5c';
+    ball(c, 0.3, 0, 0.32, -0.08, F, { ...cloth, s: [0.85, 1.05, 1.15] });
+    [-0.25, -0.08, 0.08].forEach((z) => tor(c, 0.25, 0.028, 0, 0.36, z - 0.05, D, { ...cloth, s: [1, 1.08, 1] }));
+    [-1, 1].forEach((k) => cap(c, 0.055, 0.3, k * 0.11, 0.2, 0.2, F, cloth));
+    p.t = group(c, 0, 0.15, -0.38);
+    for (let i = 0; i < 6; i++) ball(p.t, 0.06, sin(i * 0.5) * 0.1, i * 0.1, -i * 0.02, i % 2 ? D : F, cloth);
+    const q = p.q = group(c, 0, 0.76, 0.14); ball(q, 0.22, 0, 0, 0, F, { ...cloth, s: [1.08, 0.95, 0.95] });
+    [-1, 1].forEach((k) => { cyl(q, 0, 0.08, 0.17, k * 0.13, 0.14, 0, F, { ...cloth, seg: 4 }); ball(q, 0.035, k * 0.085, 0.02, 0.19, '#7fae4a', { rough: 0.1 }); ball(q, 0.016, k * 0.085, 0.02, 0.218, INK, { s: [0.6, 1.4, 0.6] }); box(q, 0.13, 0.095, 0.012, k * 0.09, -0.025, 0.212, D, { r: 0.02, opacity: 0.35 }); [0, 1].forEach((j) => cap(q, 0.005, 0.15, k * 0.17, -0.06 - j * 0.03, 0.17, '#f2efe8', { rot: [0, 0, PI / 2 + k * j * 0.25] })); });
+    ball(q, 0.024, 0, -0.045, 0.215, C.pink);
+    p.pf = Array.from({ length: 8 }, () => ball(g, 0.1, 0, 0.8, 0, '#a8c4b2', { opacity: 0.5, shadow: false }));
+    c.scale.setScalar(0.001);
+  },
+  tick(p, t, k) {
+    const a = smooth(1 - k * 2), b = smooth(k * 2 - 1), f = sin(k * PI); p.hu.visible = a > 0.01; p.c.visible = b > 0.01;
+    p.hu.scale.setScalar(a + 0.001); p.c.scale.setScalar(b * 1.15 + 0.001);
+    p.head.rotation.y = sin(t * 0.6) * 0.2; p.q.rotation.y = sin(t * 0.8) * 0.45; p.t.rotation.z = sin(t * 2.2) * 0.35;
+    p.pf.forEach((s, i) => { const c = i * 2.4; s.visible = f > 0.05; s.position.set(cos(c) * 0.45, 0.5 + (i % 4) * 0.35, sin(c) * 0.45); s.scale.setScalar(0.3 * f + 0.001); });
+  },
+});
 
 export function owl(g, p, c = '#f7f4ee', c2 = '#d9d2c4') {
   const o = group(g); p.owl = o;

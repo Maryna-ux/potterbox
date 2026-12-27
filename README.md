@@ -35,7 +35,7 @@ Pick a scene, drag things out of the moving box and arrange the room however you
 - **Zoom:** scroll, or pinch on a touch screen.
 - **Keyboard:** with a thing selected, `R` rotates it, `E` uses it and `Delete` puts it back. `Ctrl`/`Cmd` + `Z` undoes.
 - **Music** plays a music-box waltz written for this game. It is off until you turn it on. **Sound** is for the click effects.
-- **Night** (then **Day**) changes the lighting and swaps the falling snow for twinkling stars, **Decorate for me** furnishes the room, and **Save photo** downloads a picture.
+- **Night** (then **Day**) changes the lighting and swaps the falling snow for twinkling stars, **Decorate for me** furnishes the room, **I'm done!** in the bottom panel celebrates the room as it is, and **Save photo** downloads a picture.
 
 Each room is saved automatically in your own browser. There are no accounts.
 

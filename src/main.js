@@ -100,9 +100,10 @@ function syncViews() {
   if (selected && !find(selected)) selected = null;
 }
 function restore(json) { items = JSON.parse(json); syncViews(); refresh(); }
+function celebrate() { cheerUntil = clock + 5; toast(place.done); chime([523, 659, 784, 1047]); }
 function commit(before) {
   history.push(before); if (history.length > 60) history.shift();
-  if (unpacked(items) === place.total && unpacked(JSON.parse(before)) < place.total) { cheerUntil = clock + 5; toast(place.done); chime([523, 659, 784, 1047]); }
+  if (unpacked(items) === place.total && unpacked(JSON.parse(before)) < place.total) celebrate();
   refresh();
 }
 function persist() { try { localStorage.setItem(saveKey(place.id), JSON.stringify({ items, v: 3 })); localStorage.setItem(PREFS, JSON.stringify({ night, soundOn, scene: place.id, bg: [place.day, place.night] })); } catch { /* private mode: play on without saving */ } }
@@ -185,7 +186,7 @@ function makeThumbs() {
 /* ---------- interface ---------- */
 function refresh() {
   $('progress').textContent = `${unpacked(items)} of ${place.total} unpacked`;
-  $('undo').disabled = !history.length; $('clear').disabled = !items.length;
+  $('undo').disabled = !history.length; $('clear').disabled = $('finish').disabled = !items.length;
   const other = night ? 'Day' : 'Night'; $('night').title = `Switch to ${other.toLowerCase()}`; $('night').querySelector('span').textContent = other;
   $('sound').title = soundOn ? 'Sound effects are on. Click to mute' : 'Sound effects are off. Click to hear them'; $('sound').setAttribute('aria-pressed', soundOn); $('music').setAttribute('aria-pressed', musicOn); $('music').title = musicOn ? 'Music is on. Click to stop' : 'Music is off. Click to play';
   document.body.classList.toggle('night', night);
@@ -411,6 +412,10 @@ $('decorate').onclick = () => {
   syncViews();
   items.forEach((i, n) => { views.get(i.uid).pop = -n * 0.05; }); // cascade in
   commit(before); count('decorate', 'Decorate for me');
+};
+$('finish').onclick = () => { // the player decides when the room is finished
+  selected = null; celebrate(); refresh(); count('finish', "I'm done");
+  if (!calm) for (const i of items) if (!DEFS[i.id].alive) views.get(i.uid).pop = 0; // whatever cannot jump gives a little bounce
 };
 $('github').onclick = () => count('github', 'GitHub button');
 $('photo').onclick = () => {
