@@ -7,6 +7,7 @@ import { ROOM, dims, isLoose, boardAt, hungOn, floating, placeByRay, autoPlace, 
 import { buildRoom } from './room.js';
 import { count } from './stats.js';
 import { makeSky } from './sky.js';
+import { startRenderer } from './webgl.js';
 import { setMusic, musicState } from './music.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +16,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- scene ---------- */
 const canvas = $('stage');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+const renderer = startRenderer(canvas);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -167,10 +168,9 @@ const sfx = { pick: () => chime([420]), drop: () => chime([240, 330]), nope: () 
 const thumbs = {};
 function makeThumbs() {
   if (thumbs[place.catalog[0].id]) return;
-  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  r.setSize(176, 176); r.toneMapping = THREE.NeutralToneMapping;
-  const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(r);
-  s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.45;
+  const r = renderer, size = r.getSize(new THREE.Vector2()), ratio = r.getPixelRatio(); // borrowed from the room for a moment: a second renderer would cost a second graphics context
+  r.setPixelRatio(1); r.setSize(176, 176, false);
+  const s = new THREE.Scene(); s.environment = scene.environment; s.environmentIntensity = 0.45;
   const l = new THREE.DirectionalLight('#fff', 1.8); l.position.set(3, 6, 5); s.add(l, new THREE.HemisphereLight('#fff', '#d8b792', 0.6));
   const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
   for (const d of place.catalog) {
@@ -180,7 +180,7 @@ function makeThumbs() {
     if (d.kind === 'sign') c.position.set(0, h / 2, 20); else c.position.set(d.kind === 'wall' || d.kind === 'spot' ? 8 : 12, 11 + h / 2, 17); c.lookAt(0, h / 2, 0);
     r.render(s, c); thumbs[d.id] = r.domElement.toDataURL(); s.remove(g);
   }
-  pm.dispose(); r.dispose(); r.forceContextLoss();
+  r.setPixelRatio(ratio); r.setSize(size.x, size.y, false);
 }
 
 /* ---------- interface ---------- */
