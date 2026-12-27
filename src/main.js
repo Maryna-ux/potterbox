@@ -103,7 +103,7 @@ function commit(before) {
   if (unpacked(items) === place.total && unpacked(JSON.parse(before)) < place.total) { cheerUntil = clock + 5; toast(place.done); chime([523, 659, 784, 1047]); }
   refresh();
 }
-function persist() { try { localStorage.setItem(saveKey(place.id), JSON.stringify({ items, v: 3 })); localStorage.setItem(PREFS, JSON.stringify({ night, soundOn, scene: place.id })); } catch { /* private mode: play on without saving */ } }
+function persist() { try { localStorage.setItem(saveKey(place.id), JSON.stringify({ items, v: 3 })); localStorage.setItem(PREFS, JSON.stringify({ night, soundOn, scene: place.id, bg: [place.day, place.night] })); } catch { /* private mode: play on without saving */ } }
 const readJSON = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 function loadItems(id) {
   const own = new Set(place.catalog.map((d) => d.id));
@@ -182,12 +182,13 @@ function makeThumbs() {
 function refresh() {
   $('progress').textContent = `${unpacked(items)} of ${place.total} unpacked`;
   $('undo').disabled = !history.length; $('clear').disabled = !items.length;
-  $('night').setAttribute('aria-pressed', night); $('sound').setAttribute('aria-pressed', soundOn); $('music').setAttribute('aria-pressed', musicOn); $('music').title = musicOn ? 'Music is on. Click to stop' : 'Music is off. Click to play';
+  const other = night ? 'Day' : 'Night'; $('night').title = `Switch to ${other.toLowerCase()}`; $('night').querySelector('span').textContent = other;
+  $('sound').title = soundOn ? 'Sound effects are on. Click to mute' : 'Sound effects are off. Click to hear them'; $('sound').setAttribute('aria-pressed', soundOn); $('music').setAttribute('aria-pressed', musicOn); $('music').title = musicOn ? 'Music is on. Click to stop' : 'Music is off. Click to play';
   document.body.classList.toggle('night', night);
   $('tabs').replaceChildren(...place.cats.map(([id, name]) => {
     const b = document.createElement('button'), n = place.catalog.filter((d) => d.cat === id).reduce((a, d) => a + left(d.id), 0);
     b.role = 'tab'; b.setAttribute('aria-selected', id === tab); b.append(name);
-    const c = document.createElement('span'); c.textContent = n || '✓'; b.append(c);
+    const c = document.createElement('span'); c.textContent = n || '✓'; c.classList.toggle('done', !n); b.append(c);
     b.onclick = () => { tab = id; refresh(); $('cards').scrollLeft = 0; };
     return b;
   }));
@@ -487,6 +488,11 @@ night = !!prefs.night; soundOn = prefs.soundOn !== false;
 await Promise.race([document.fonts.load('700 60px "Fredoka Variable"', 'Potterbox'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}); // the signs are drawn with it
 enter(prefs.scene); // an unknown or retired scene falls back to the first one
 new ResizeObserver(resize).observe(document.body); addEventListener('resize', resize); resize();
+// Everything is drawn once behind the loading screen, then shown together.
+dusk = +night; render(0.001);
+getComputedStyle(document.body).backgroundColor; // settle on the room's colour now, without a fade
+document.body.classList.remove('loading');
+requestAnimationFrame(() => { const l = $('loader'); l.classList.add('done'); setTimeout(() => l.remove(), 500); });
 let last = performance.now();
 renderer.setAnimationLoop((now) => { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; render(dt); });
 if (import.meta.env.DEV) window.__room = { get items() { return items; }, toScreen, musicState };

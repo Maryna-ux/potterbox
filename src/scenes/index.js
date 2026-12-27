@@ -15,7 +15,7 @@ import { roomSpot } from '../porch.js';
 export const SCENES = [greenhouse, hogwarts, burrow, hagrid, myrtle, gringotts, ministry, grimmauld, quidditch, office];
 // What the name sign of each scene says, over two lines.
 const SIGNS = {
-  greenhouse: 'Mandrake\npotting', hogwarts: 'Hogwarts\nstaircase', burrow: 'The\nBurrow', hagrid: "Hagrid's\nhut", myrtle: "Myrtle's\nbathroom",
+  greenhouse: 'Mandrake\npotting', hogwarts: 'Stairways\nof Hogwarts', burrow: 'The\nBurrow', hagrid: "Hagrid's\nhut", myrtle: "Myrtle's\nbathroom",
   gringotts: 'Gringotts\nbank', ministry: 'Ministry\nof Magic', grimmauld: '12 Grimmauld\nPlace', quidditch: 'Quidditch\npitch', office: "Dumbledore's\noffice",
 };
 export const DEFS = {};

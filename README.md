@@ -8,16 +8,16 @@ Furnish ten cosy isometric 3D rooms from the wizarding world, right in your brow
 
 Pick a scene, drag things out of the moving box and arrange the room however you like. Most things do something when you click them: Fawkes bursts into flames, the Sorting Hat shouts out houses, portraits wake up.
 
-| Hogwarts staircase | Gringotts bank | The Burrow at night |
+| Stairways of Hogwarts | Gringotts bank | The Burrow at night |
 | --- | --- | --- |
-| ![Hogwarts staircase](docs/hogwarts.jpg) | ![Gringotts bank](docs/gringotts.jpg) | ![The Burrow at night](docs/burrow.jpg) |
+| ![Stairways of Hogwarts](docs/hogwarts.jpg) | ![Gringotts bank](docs/gringotts.jpg) | ![The Burrow at night](docs/burrow.jpg) |
 
 ## Scenes
 
 490 things to place across ten scenes:
 
 - Mandrake potting
-- Hogwarts staircase
+- Stairways of Hogwarts
 - The Burrow
 - Hagrid's hut
 - Moaning Myrtle's bathroom
@@ -35,7 +35,7 @@ Pick a scene, drag things out of the moving box and arrange the room however you
 - **Zoom:** scroll, or pinch on a touch screen.
 - **Keyboard:** with a thing selected, `R` rotates it, `E` uses it and `Delete` puts it back. `Ctrl`/`Cmd` + `Z` undoes.
 - **Music** plays a music-box waltz written for this game. It is off until you turn it on. **Sound** is for the click effects.
-- **Night** changes the lighting and swaps the falling snow for twinkling stars, **Decorate for me** furnishes the room, and **Save photo** downloads a picture.
+- **Night** (then **Day**) changes the lighting and swaps the falling snow for twinkling stars, **Decorate for me** furnishes the room, and **Save photo** downloads a picture.
 
 Each room is saved automatically in your own browser. There are no accounts.
 

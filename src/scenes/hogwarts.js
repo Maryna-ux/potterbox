@@ -213,7 +213,7 @@ const example = [
 ];
 
 export default {
-  id: 'hogwarts', name: 'Hogwarts staircase', height: 8.5, day: '#a9b3cf', night: '#191f38',
+  id: 'hogwarts', name: 'Stairways of Hogwarts', height: 8.5, day: '#a9b3cf', night: '#191f38',
   done: 'The corridor is complete. Ten points to every house!',
   cats: [['castle', 'Stairs & stone'], ['houses', 'Houses'], ['paintings', 'Portraits'], ['people', 'People'], ['things', 'Magical things']],
   // doors first, so they get first pick of the wall
