@@ -14,7 +14,7 @@ Pick a scene, drag things out of the moving box and arrange the room however you
 
 ## Scenes
 
-490 things to place across ten scenes:
+500 things to place across ten scenes:
 
 - Mandrake potting
 - Stairways of Hogwarts
@@ -67,6 +67,7 @@ npm test         # placement rules, model sizes, example layouts
 - `src/main.js`: scene, dragging, interface and saving.
 - `src/sign.js`: the name signs. Their texts are in `src/scenes/index.js`.
 - `src/crown.js`: the name board on top of the wall in each scene.
+- `src/webgl.js`: starts the 3D graphics, and helps when the browser cannot.
 - `src/sky.js`: the snow and stars behind the room.
 - `src/music.js`: the background tune and the player for it.
 - `src/stats.js`: anonymous visit counts, on the published site only. If you publish your own copy, put your own address and GoatCounter code there.
