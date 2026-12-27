@@ -12,10 +12,22 @@
   <meta property="og:image" content="https://maryna-ux.github.io/potterbox/preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <script type="module" crossorigin src="./assets/index-7f7bqjrC.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CBa9oYQ4.css">
+  <!-- The loading screen is styled right here, so it is there from the first moment, in the colour of the room about to open. -->
+  <style>html{background:var(--bg,#c5dcb8)}body.loading{margin:0;transition:none!important}body.loading>:not(#loader){visibility:hidden!important}#loader{z-index:99;background:var(--bg,#c5dcb8);color:var(--ld,#23413d);text-align:center;place-content:center;justify-items:center;gap:14px;font:600 16px ui-rounded,system-ui,sans-serif;transition:opacity .45s;display:grid;position:fixed;inset:0}#loader svg{width:84px;height:84px;animation:.9s ease-in-out infinite alternate ld}#loader.done{opacity:0;pointer-events:none}@keyframes ld{0%{transform:translateY(4px)rotate(-5deg)}to{transform:translateY(-8px)rotate(5deg)}}@media (prefers-reduced-motion:reduce){#loader svg{animation:none}}</style>
+  <script>
+    try { // the colours of the room that was open last time
+      const p = JSON.parse(localStorage.getItem('roombox.prefs')) || {}, r = document.documentElement.style;
+      if (p.bg) r.setProperty('--bg', p.bg[p.night ? 1 : 0]);
+      if (p.bg && p.night) r.setProperty('--ld', '#fdeccb');
+    } catch { /* first visit, or no storage */ }
+    addEventListener('error', (e) => { // the game itself, not a blocked visitor counter
+      if (e.target !== window && !(e.target.src || e.target.href || '').startsWith(location.origin)) return;
+      const t = document.querySelector('#loader p'); if (t) t.textContent = 'Something went wrong. Please refresh the page.'; }, true);
+  </script>
+  <script type="module" crossorigin src="./assets/index-Rab409CD.js"></script>
 </head>
-<body>
+<body class="loading">
+  <div id="loader" role="status"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#23413d"/><path d="M37 8 14 36h15l-4 20 25-30H34z" fill="#ffc83d" stroke="#ffc83d" stroke-width="4" stroke-linejoin="round"/></svg><p>Unpacking the box…</p></div>
   <canvas id="sky" aria-hidden="true"></canvas>
   <canvas id="stage" aria-label="Isometric room. Drag things from the box into the room."></canvas>
   <header>
@@ -35,15 +47,30 @@
     </div>
   </header>
   <nav id="tools" aria-label="Room tools">
-    <button id="undo" title="Undo (Ctrl/Cmd+Z)">Undo</button>
-    <button id="night" aria-pressed="false">Night</button>
-    <button id="music" aria-pressed="false" title="Music is off. Click to play">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.3 9.3v5.400h3.900l5 4.3V5l-5 4.3z" fill="currentColor" stroke-width="1.6"/><path class="off" d="m16.400 9.600 4.800 4.800m0-4.800-4.800 4.800"/><path class="on" d="M16 9.3a4.3 4.3 0 0 1 0 5.400M19 6.200a8.700 8.700 0 0 1 0 11.600"/></svg>
-      Music
+    <button id="undo" title="Undo (Ctrl/Cmd+Z)">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.4 4.4v10L3.2 9.4z" fill="currentColor" stroke-width="1.8"/><path d="M9 9.4h5.3a5.2 5.2 0 0 1 0 10.4H8.5"/></svg>
+      <span>Undo</span>
     </button>
-    <button id="sound" aria-pressed="true" title="Sound effects">Sound</button>
-    <button id="photo">Save photo</button>
-    <button id="clear">Empty room</button>
+    <button id="night" title="Switch to night">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="moon"><path d="M20.4 14.4A8.7 8.7 0 1 1 9.6 3.6a7 7 0 0 0 10.8 10.8z"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4.4" stroke-width="1"/><path d="M12 2.2v1.6M12 20.2v1.6M2.2 12h1.6M20.2 12h1.6M5.1 5.1l1.1 1.1M17.8 17.8l1.1 1.1M5.1 18.9l1.1-1.1M17.8 6.2l1.1-1.1"/></svg>
+      <span>Night</span>
+    </button>
+    <button id="music" aria-pressed="false" title="Music is off. Click to play">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="off"><ellipse cx="6.4" cy="17.8" rx="3" ry="2.4" fill="currentColor" stroke-width="1.6"/><path d="M9 17.4V4.2c.6 2.6 4.6 2.4 4.6 6"/><path d="m16.6 13.6 4.6 4.6m0-4.6-4.6 4.6"/></g><g class="on"><ellipse cx="6" cy="18" rx="2.9" ry="2.3" fill="currentColor" stroke-width="1.6"/><ellipse cx="16.8" cy="16" rx="2.9" ry="2.3" fill="currentColor" stroke-width="1.6"/><path d="M8.6 17.6V6.2l10.8-2v11.4"/><path d="M8.6 8.2l10.8-2" stroke-width="4"/></g></svg>
+      <span>Music</span>
+    </button>
+    <button id="sound" aria-pressed="true" title="Sound effects are on. Click to mute">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.3 9.3v5.4h3.9l5 4.3V5l-5 4.3z" fill="currentColor" stroke-width="1.6"/><path class="off" d="m16.4 9.6 4.8 4.8m0-4.8-4.8 4.8"/><path class="on" d="M16 9.3a4.3 4.3 0 0 1 0 5.4M19 6.2a8.7 8.7 0 0 1 0 11.6"/></svg>
+      <span>Sound</span>
+    </button>
+    <button id="photo" title="Download a picture of the room">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><mask id="cut-photo" maskUnits="userSpaceOnUse" x="-2" y="-2" width="28" height="28"><path fill="#fff" stroke="none" d="M-2-2h28v28H-2z"/><g fill="#000" stroke="#000" stroke-width="0"><g transform="rotate(-6 12 12)"><path d="M6.2 5h11.6v9.6H6.2z"/></g></g></mask><g mask="url(#cut-photo)"><g transform="rotate(-6 12 12)"><rect x="4" y="2.8" width="16" height="18.4" rx="1.4"/></g></g><g transform="rotate(-6 12 12)" stroke-width=".8"><path d="M7.2 13.6l3.1-4.1 2.2 2.7 1.5-1.7 2.8 3.1z"/><circle cx="14.8" cy="7.7" r=".9"/></g></svg>
+      <span>Save photo</span>
+    </button>
+    <button id="clear" title="Put everything back in the box">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><mask id="cut-broom" maskUnits="userSpaceOnUse" x="-2" y="-2" width="28" height="28"><path fill="#fff" stroke="none" d="M-2-2h28v28H-2z"/><g fill="#000" stroke="#000" stroke-width="0"><path d="M8.3 9.3l6.4 6.4" stroke-width="1.5"/></g></mask><g mask="url(#cut-broom)"><path d="M21.6 2.4 13 11" stroke-width="2.8"/><path d="M10.8 8.8C7 9.2 4.2 11 1.8 13.8l2.9.9-1.2 2.7 3 .1.1 3 2.7-1.2.9 2.9c2.8-2.4 4.6-5.2 5-9z" stroke-width="1.2"/></g></svg>
+      <span>Empty room</span>
+    </button>
     <button id="decorate" class="primary">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.6 20.4 12.2 11.8" stroke-width="3.6"/><path d="M16.2 2l1.500 4.300L22 7.800l-4.300 1.500-1.500 4.300-1.500-4.300-4.300-1.500 4.300-1.500z"/><path d="M6.500 2.600l.9 2.300 2.300.9-2.300.9-.9 2.300-.9-2.300-2.300-.9 2.300-.9zM19 15.500l.9 2.300 2.300.9-2.300.9-.9 2.300-.9-2.300-2.300-.9 2.300-.9z"/></svg>
       Decorate for me
@@ -64,5 +91,6 @@
     <div id="tabs" role="tablist"></div>
     <div id="cards"></div>
   </section>
+  <link rel="stylesheet" crossorigin href="./assets/index-8aoCK2Sk.css">
 </body>
 </html>
