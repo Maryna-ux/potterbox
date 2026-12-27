@@ -200,3 +200,11 @@ test('the wall staircases glide sideways in one piece and never wave', () => {
     assert.ok(Math.max(...xs) - Math.min(...xs) > 0.8, 'it does move');
   }
 });
+
+test('Hermione turns slightly cat, and back again, without changing anybody else', () => {
+  const def = DEFS.m_cat, g = new THREE.Group(), p = { seed: 1 }, r = new THREE.Group(), q = { seed: 2 }; def.build(g, p); DEFS.m_hermione.build(r, q);
+  const other = q.head.children[0].material.color.getHex(), extras = [...p.ears, p.face, p.tail];
+  def.tick(p, 1, 0); const own = p.fur.color.getHex(); assert.ok(extras.every((n) => !n.visible));
+  def.tick(p, 2, 1); assert.ok(extras.every((n) => n.visible)); assert.notEqual(p.fur.color.getHex(), own); assert.equal(q.head.children[0].material.color.getHex(), other);
+  def.tick(p, 3, 0); assert.ok(extras.every((n) => !n.visible)); assert.equal(p.fur.color.getHex(), own);
+});

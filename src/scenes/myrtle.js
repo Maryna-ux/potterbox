@@ -59,7 +59,25 @@ const catalog = [
       p.b.forEach((n, i) => { n.position.set(...at(i / 10)); n.visible = n.position.y > 0.42; }); const [x, y, z] = at(1); p.h.position.set(x, y + 0.12, z + 0.14); p.h.rotation.y = 0.5 + sin(t * 0.7) * 0.3; p.j.rotation.x = k * (0.4 + sin(t * 1.6) * 0.14); p.tn.position.z = 0.42 + (sin(t * 5) > 0.4 ? 0.2 : 0);
     },
   },
-  { id: 'm_diary', name: "T. M. Riddle's diary", cat: 'chamber', kind: 'small', size: [1, 0.8, 0.75], act: ['Write in it', 'Shut it'], build(g, p) { box(g, 0.84, 0.05, 0.56, 0, 0, 0, INK, { r: 0.02 }); [-1, 1].forEach((k) => box(g, 0.38, 0.06, 0.5, k * 0.2, 0.03, 0, '#efe3c4', { r: 0.02, rot: [0, 0, k * 0.05] })); p.l = [0, 1, 2, 3].map((i) => box(g, 0.28, 0.008, 0.02, 0.2, 0.1, -0.16 + i * 0.1, INK, { r: 0.002 })); p.q = group(g, 0.2, 0.1, 0); cyl(p.q, 0.012, 0.004, 0.5, 0.08, 0, 0, C.cream, { rot: [0, 0, -0.35] }); ball(p.q, 0.075, 0.13, 0.37, 0, '#f6f0df', { s: [0.5, 2.3, 0.3], rot: [0, 0, -0.35] }); cyl(g, 0.055, 0.07, 0.1, -0.42, 0.0, 0.26, '#33475a', gloss); }, tick(p, t, k) { const u = (t * 0.28) % 1; p.l.forEach((l, i) => { const w = Math.min(1, Math.max(0.001, (u * 5 - i))) * k; l.scale.x = Math.max(0.001, u > 0.85 ? w * (1 - u) / 0.15 : w); }); const row = Math.min(3, (u * 5) | 0); p.q.position.set(0.2 + k * (((u * 5) % 1) - 0.5) * 0.24, 0.1 + k * abs(sin(t * 13)) * 0.02, k * (-0.16 + row * 0.1)); } },
+  {
+    id: 'm_diary', name: "Tom Riddle's diary", cat: 'chamber', kind: 'small', size: [1.25, 0.9, 0.75], act: ['Write in it', 'Shut it'], light: { y: 0.6, z: 0.2, color: '#ffe2a0', power: 3 },
+    build(g, p) {
+      const W = 0.6, D = 0.74, B = '#26222b', b = p.b = group(g), corner = (n, y) => [-1, 1].forEach((k) => box(n, 0.11, 0.045, 0.11, W - 0.05, y, k * (D / 2 - 0.05), GILT, { ...brass, r: 0.012 }));
+      box(b, W, 0.035, D, W / 2, 0, 0, B, { r: 0.012 }); corner(b, -0.004); box(b, W - 0.05, 0.13, D - 0.06, W / 2 - 0.015, 0.03, 0, '#e8d9b4', { r: 0.015, rough: 1 }); [0.065, 0.095, 0.125].forEach((y) => box(b, W - 0.045, 0.006, D - 0.055, W / 2 - 0.015, y, 0, '#c9b78c', { r: 0.002 }));
+      const c = p.c = group(b, 0, 0.165, 0); box(c, W, 0.04, D, W / 2, 0, 0, B, { r: 0.014 }); corner(c, 0); box(c, 0.05, 0.05, D, 0.02, -0.005, 0, '#3a3342', { r: 0.02 }); // the cover turns on the spine
+      box(c, W - 0.07, 0.012, D - 0.08, W / 2 - 0.01, -0.012, 0, '#e8d9b4', { r: 0.004, rough: 1 }); label(c, 'T. M.\nRIDDLE', 0.46, 0.34, W / 2 + 0.01, 0.043, -0.04, { ink: '#e9bd55', rot: [-PI / 2, 0, 0] }); box(c, 0.3, 0.006, 0.014, W / 2 + 0.01, 0.038, 0.19, GILT, brass);
+      // what is written on the page: the question soaks in, and an answer comes up
+      p.w = ["I'm Harry\nPotter.", "Hello,\nHarry. I'm\nTom Riddle."].map((t) => { const m = label(b, t, 0.5, 0.56, W / 2 - 0.01, 0.164, 0, { ink: '#2c2440', rot: [-PI / 2, 0, 0] }); m.material = m.material.clone(); m.castShadow = false; return m; });
+      const q = p.q = group(b, 0.3, 0.17, 0); cyl(q, 0.012, 0.004, 0.42, 0.07, 0, 0, C.cream, { rot: [0, 0, -0.35] }); ball(q, 0.065, 0.12, 0.33, 0, '#f6f0df', { s: [0.5, 2.3, 0.3], rot: [0, 0, -0.35] });
+    },
+    tick(p, t, k) {
+      if (k < 0.02) p.up = undefined; else p.up ??= t;
+      const c = t ? (t - (p.up ?? t)) % 10 : 7, show = (a, z) => smooth((c - a) / 0.8) * smooth((z - c) / 0.8), open = smooth(k), ask = open * show(0.6, 4.6), pen = open * smooth((c - 0.3) / 0.3) * smooth((3.4 - c) / 0.4);
+      p.b.position.x = -0.3 * (1 - open); p.c.rotation.z = open * PI; p.c.position.y = 0.165 - open * 0.125;
+      [ask, open * show(5, 9.8)].forEach((o, i) => { p.w[i].material.opacity = o; p.w[i].visible = k > 0.6 && o > 0.02; });
+      p.q.visible = pen > 0.02; p.q.scale.setScalar(pen + 0.001); p.q.position.x = 0.12 + ((c * 0.9) % 1) * 0.36; p.q.position.z = -0.16 + Math.min(2, Math.floor(c * 0.9)) * 0.16; p.q.rotation.z = sin(t * 18) * 0.08;
+    },
+  },
   { id: 'm_fang', name: 'Basilisk fang', cat: 'chamber', kind: 'small', size: [0.8, 0.35, 0.55], build(g) { box(g, 0.75, 0.08, 0.5, 0, 0, 0, '#7a2f45', { r: 0.035, rough: 1 }); for (let i = 0; i < 9; i++) ball(g, 0.085 - i * 0.0085, -0.24 + i * 0.058, 0.17 + sin(i * 0.35) * 0.05, 0, '#f1ead4', { rough: 0.3 }); ball(g, 0.04, 0.24, 0.1, 0.06, INK, { s: [1.6, 0.4, 1.2], rough: 0.1 }); } },
   { id: 'm_writing', name: 'Writing on the wall', cat: 'chamber', kind: 'wall', size: [3.75, 1.75, 0.2], build(g) { label(g, 'THE CHAMBER OF SECRETS\nHAS BEEN OPENED\nENEMIES OF THE HEIR\nBEWARE', 3.6, 1.6, 0, 0.9, -0.05, { ink: '#a3201f', font: 'Papyrus, Luminari, fantasy' }); [[-1.3, 0.25, 0.22], [-0.4, 0.0, 0.14], [0.7, 0.1, 0.24], [1.35, 0.4, 0.3]].forEach(([x, y, l]) => cap(g, 0.014, l, x, y + 0.12, -0.075, '#a3201f', gloss)); } },
   { id: 'm_spiders', name: 'Fleeing spiders', cat: 'chamber', kind: 'wall', size: [1.25, 1.5, 0.25], build(g, p) { cyl(g, 0.006, 0.006, 1.4, 0, 0.05, -0.09, '#e6eceb'); p.s = Array.from({ length: 7 }, (_, i) => { const n = group(g); ball(n, 0.055, 0, 0, 0, INK, { s: [1, 1.2, 0.8] }); ball(n, 0.036, 0, 0.07, 0, INK); [-1, 1].forEach((k) => [0, 1, 2, 3].forEach((j) => cap(n, 0.008, 0.09, k * 0.075, 0.05 - j * 0.03, 0, INK, { rot: [0, 0, k * (-1 + j * 0.45)] }))); return n; }); }, tick(p, t) { p.s.forEach((n, i) => { const f = (t * 0.07 + i / 7) % 1; n.position.set(sin(f * 9 + i) * 0.34, 0.14 + f * 1.2, -0.07); n.rotation.z = cos(f * 9 + i) * -0.5 + sin(t * 16 + i) * 0.08; n.scale.setScalar(Math.min(1, f * 8, (1 - f) * 8) + 0.001); }); } },
@@ -92,7 +110,25 @@ const catalog = [
   { ...kid, id: 'm_harry', name: 'Harry', build(g, p) { person(g, p, { ...LOOKS.harry }); } },
   { ...kid, id: 'm_ron', name: 'Ron', build(g, p) { person(g, p, { ...LOOKS.ron }); } },
   { ...kid, id: 'm_hermione', name: 'Hermione', build(g, p) { person(g, p, { ...LOOKS.hermione }); } },
-  { ...kid, id: 'm_cat', name: 'Hermione, slightly cat', build(g, p) { const F = '#a9835c'; person(g, p, { ...LOOKS.hermione, skin: '#c9a67c', gloves: F }); [-1, 1].forEach((k) => { cyl(p.head, 0, 0.13, 0.26, k * 0.26, 0.4, 0, F, { seg: 10, rot: [0, 0, -k * 0.3] }); cyl(p.head, 0, 0.07, 0.16, k * 0.262, 0.42, 0.05, C.pink, { seg: 8, rot: [0, 0, -k * 0.3] }); [-0.05, 0, 0.05].forEach((y) => cap(p.head, 0.006, 0.22, k * 0.27, -0.1 + y, 0.38, C.white, { rot: [0, 0, PI / 2 + k * y * 4] })); }); ball(p.head, 0.045, 0, -0.06, 0.45, C.pink, { s: [1.2, 0.8, 0.7] }); for (let i = 0; i < 9; i++) ball(p.body, 0.07, 0.15 + sin(i * 0.5) * 0.18, 0.18 + i * 0.075, -0.42 - sin(i * 0.4) * 0.12, F, { rough: 1 }); } },
+  {
+    ...kid, id: 'm_cat', name: 'Hermione with Polyjuice', wave: false, act: ['Drink Polyjuice Potion', 'Take the antidote'], // the hair was not Millicent's
+    build(g, p) {
+      const F = '#a9835c', soft = { rough: 1 }; person(g, p, { ...LOOKS.hermione });
+      const skin = p.head.children[0].material, own = p.fur = skin.clone(); g.traverse((o) => { if (o.material === skin) o.material = own; }); p.tones = [skin.color.clone(), mat('#c9a67c').color.clone()]; // hers alone, so it can turn to fur
+      p.ears = [-1, 1].map((k) => { const e = group(p.head, k * 0.24, 0.38, 0); e.rotation.z = -k * 0.3; cyl(e, 0, 0.14, 0.29, 0, 0, 0, F, { ...soft, seg: 10 }); cyl(e, 0, 0.08, 0.19, 0, 0.02, 0.055, C.pink, { seg: 8 }); return e; });
+      p.face = group(p.head, 0, -0.08, 0.38); ball(p.face, 0.045, 0, 0.02, 0.07, C.pink, { s: [1.2, 0.8, 0.7] }); [-1, 1].forEach((k) => [-0.05, 0, 0.05].forEach((y) => cap(p.face, 0.006, 0.22, k * 0.27, -0.02 + y, 0, C.white, { rot: [0, 0, PI / 2 + k * y * 4] })));
+      p.tail = group(p.body, 0.12, 0.2, -0.4); for (let i = 0; i < 10; i++) ball(p.tail, 0.072, 0.03 + sin(i * 0.5) * 0.18, i * 0.08, -sin(i * 0.4) * 0.12, F, soft);
+      p.pf = Array.from({ length: 10 }, (_, i) => ball(g, 0.12, 0, 0.8, 0, i % 2 ? '#a9d97c' : '#d3ecb0', { opacity: 0.6, shadow: false }));
+    },
+    tick(p, t, k) {
+      const puff = sin(Math.min(1, k) * PI), grow = (a) => { const u = smooth((k - a) / 0.35); return u + sin(u * PI) * 0.35; }; // ears, whiskers and tail pop out one after another
+      kid.tick(p, t, 0); p.fur.color.lerpColors(p.tones[0], p.tones[1], smooth(k * 1.4 - 0.2));
+      [[p.ears[0], 0.25], [p.ears[1], 0.35], [p.face, 0.45], [p.tail, 0.6]].forEach(([n, a]) => { const v = grow(a); n.visible = v > 0.01; n.scale.setScalar(v + 0.001); });
+      p.ears.forEach((e, i) => { e.rotation.x = Math.max(0, sin(t * 1.7 + i * 0.9) - 0.85) * 2; }); p.tail.rotation.z = sin(t * 2.2) * 0.3;
+      if (t) p.head.rotation.z += puff * sin(t * 40) * 0.05;
+      p.pf.forEach((d, i) => { const a = i * 2.4; d.visible = puff > 0.05; d.position.set(cos(a) * 0.55, 0.4 + (i % 5) * 0.36 + k * 0.2, sin(a) * 0.55); d.scale.setScalar(0.12 * (0.7 + (i % 3) * 0.3) * puff + 0.001); });
+    },
+  },
   { ...kid, id: 'm_ginny', name: 'Ginny', build(g, p) { person(g, p, { s: 0.92, hair: '#d8692d', style: 'long', freckles: true, front: '#8f8a88', tie: HOUSES.gryffindor }); box(p.armL, 0.26, 0.34, 0.07, 0.04, -0.7, 0.12, INK, { r: 0.02 }); } },
   { ...adult, id: 'm_lockhart', name: 'Professor Lockhart', size: [1.75, 2.75, 1.5], build(g, p) { person(g, p, { s: 1.22, robe: '#8f7fc0', front: '#e6d9a8', hair: '#e6bf5a', style: 'curls', tie: ['#6a5aa0', GILT] }); box(p.head, 0.15, 0.04, 0.02, 0, -0.185, 0.395, '#ffffff', { r: 0.01 }); tor(p.body, 0.26, 0.06, 0, 1.08, 0, GILT, { rot: [PI / 2, 0, 0] }); } },
   { id: 'm_fawkes', name: 'Fawkes', cat: 'people', kind: 'small', size: [0.95, 1.2, 0.95], alive: true, act: ['Spread wings', 'Settle'], build(g, p) { const R = '#d1402c', G = '#f0a63a'; cyl(g, 0.2, 0.24, 0.06, 0, 0, 0, GILT, brass); cyl(g, 0.03, 0.03, 0.3, 0, 0.05, 0, GILT, brass); cap(g, 0.03, 0.4, 0, 0.37, 0, GILT, { ...brass, rot: [0, 0, PI / 2] }); const n = p.n = group(g, 0, 0.4, 0); ball(n, 0.18, 0, 0.18, 0, R, { s: [0.9, 1.15, 1], rough: 0.9 }); ball(n, 0.13, 0, 0.17, 0.09, G, { rough: 0.9 }); [-1, 0, 1].forEach((k) => cap(n, 0.035, 0.42, k * 0.06, -0.1, -0.2, k ? G : R, { rot: [0.5, 0, k * 0.15] })); p.h = group(n, 0, 0.45, 0.05); ball(p.h, 0.13, 0, 0, 0, R, { rough: 0.9 }); cyl(p.h, 0.04, 0.003, 0.13, 0, -0.08, 0.15, G, { rot: [-1, 0, 0], seg: 8 }); [-1, 1].forEach((k) => ball(p.h, 0.024, k * 0.075, 0.03, 0.095, INK, gloss)); [0, 1, 2].forEach((i) => cap(p.h, 0.018, 0.13, 0, 0.13, -0.03 - i * 0.045, G, { rot: [-0.4 - i * 0.35, 0, 0] })); p.w = [-1, 1].map((k) => { const w = group(n, k * 0.13, 0.3, -0.02); [0, 1, 2, 3].forEach((i) => cap(w, 0.045, 0.24 - i * 0.02, k * 0.045, -0.13, -0.09 + i * 0.05, i % 2 ? G : R, { rough: 0.9 })); return w; }); }, tick(p, t, k) { p.w.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * k * (1.5 + sin(t * 6) * 0.45); }); p.h.rotation.y = sin(t * 0.7) * 0.6; } },
@@ -113,13 +149,13 @@ const example = [
   ['m_radiator', 1.8, -4.7, 0], ['m_basilisk', 3.75, -3.75, 0],
   ['m_tub', -4.25, -0.6, 1], ['m_mop', -4.45, -2.65, 0], ['m_stool', -4.45, 1.45, 0], [['m_rolls', 0, 0, 1]], ['m_stool', -4.45, 2.8, 0], [['m_fawkes', 0, 0, 1]],
   ['m_sinks', 0.7, 0, 0], ['m_myrtle', -2.2, -1.9, 0],
-  ['m_cauldron', -3, 4.3, 0], ['m_sign', 4.3, -1.6, 0], ['m_stool', 4.3, 0.6, 0], [['m_cakes', 0, 0, 0]],
+  ['m_cauldron', -3, 4.3, 0], ['m_diary', 0.4, 4.25, 0], ['m_sign', 4.3, -1.6, 0], ['m_stool', 4.3, 0.6, 0], [['m_cakes', 0, 0, 0]],
   ['m_harry', -2.4, 1, 0], ['m_ron', -2.3, 2.5, 0], ['m_hermione', -0.8, 2.7, 0], ['m_cat', 0.7, 2.9, 0], ['m_ginny', 2.1, 3.3, 0], ['m_lockhart', 4.1, 1.95, 0],
   ['m_writing', -2.05, 4.3, 0, 'wall'], ['m_window', 0.6, 3.3, 0, 'wall'], ['m_window', 3.75, 3.2, 0, 'wall'], ['m_mirror', 2, 2, 0, 'wall'],
   ['m_sconce', 2.2, 4.5, 0, 'wall'], ['m_sconce', 1.45, 3.9, 1, 'wall'],
   ['m_pipes', -3.9, 3.35, 1, 'wall'], ['m_mermaid', -1.6, 3, 1, 'wall'], ['m_mirror', 0.2, 2.2, 1, 'wall'], ['m_spiders', 0.2, 4.6, 1, 'wall'],
   ['m_shelf', 2.4, 2.3, 1, 'wall'], [['m_jars', 0.6, 0, 0], ['m_potent', -0.5, 0, 0]],
-  ['m_shelf', 3.6, 3.9, 1, 'wall'], [['m_diary', 0.7, 0, 0], ['m_glasses', -0.7, 0, 0]],
+  ['m_shelf', 3.6, 3.9, 1, 'wall'], [['m_glasses', 0, 0, 0]],
   ['m_rail', 4.2, 1.1, 1, 'wall'],
 ];
 

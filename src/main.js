@@ -150,13 +150,13 @@ function chime(notes, len = 0.12) {
     });
   } catch { /* no audio device */ }
 }
-function shriek() { // mandrakes and Howlers: short, and kept quiet on purpose
+function shriek(pitch) { // mandrakes, Howlers and one wanted wizard: short, and kept quiet on purpose
   if (!soundOn) return;
   try {
     audio ||= new AudioContext(); audio.resume();
     const t = audio.currentTime, o = audio.createOscillator(), v = audio.createOscillator(), d = audio.createGain(), g = audio.createGain();
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(700, t); o.frequency.linearRampToValueAtTime(1150, t + 0.15); o.frequency.linearRampToValueAtTime(800, t + 0.9);
-    v.frequency.value = 17; d.gain.value = 90; v.connect(d).connect(o.frequency);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(700 * pitch, t); o.frequency.linearRampToValueAtTime(1150 * pitch, t + 0.15); o.frequency.linearRampToValueAtTime(800 * pitch, t + 0.9);
+    v.frequency.value = 17; d.gain.value = 90 * pitch; v.connect(d).connect(o.frequency);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
     o.connect(g).connect(audio.destination); o.start(t); v.start(t); o.stop(t + 1); v.stop(t + 1);
   } catch { /* no audio device */ }
@@ -217,7 +217,7 @@ const select = (uid) => { selected = uid; refresh(); };
 /* ---------- actions ---------- */
 function toggleOn(uid) {
   const it = find(uid); if (!it || !DEFS[it.id].act) return;
-  const before = snapshot(); it.on = !it.on; sfx.turn(); if (it.on && DEFS[it.id].shriek) shriek(); commit(before);
+  const before = snapshot(); it.on = !it.on; sfx.turn(); if (it.on && DEFS[it.id].shriek) shriek(+DEFS[it.id].shriek); commit(before);
 }
 function stow(uid) {
   const before = snapshot(), gone = new Set([uid, ...descendants(items, uid).map((i) => i.uid)]);

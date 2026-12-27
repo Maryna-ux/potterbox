@@ -82,7 +82,26 @@ const catalog = [
   { id: 'n_lamp', name: 'Atrium lamp', cat: 'walls', kind: 'wall', size: [0.75, 1.25, 0.6], count: 4, on: true, act: ['Light', 'Dim'], light: { y: 0.8, z: 0.45, color: '#ffd99a', power: 7 }, build(g, p) { box(g, 0.24, 1.1, 0.06, 0, 0.05, -0.26, GOLD, { ...gold, r: 0.03 }); [-1, 1].forEach((k) => cap(g, 0.02, 0.55, k * 0.2, 0.55, -0.2, GOLD, { ...gold, rot: [0, 0, k * 0.35] })); cap(g, 0.03, 0.25, 0, 0.42, -0.12, GOLD, { ...gold, rot: [PI / 2, 0, 0] }); lathe(g, [[0.05, 0], [0.17, 0.08], [0.2, 0.18]], 0, 0.4, 0.04, GOLD, gold); p.b = ball(g, 0.21, 0, 0.73, 0.04, '#fff0cf', { own: true, unlit: true, glow: 0.9 }); }, tick(p, t, k) { p.b.material.emissiveIntensity = 0.35 + k * 0.6; } },
   { id: 'n_kittens', name: 'Kitten plates', cat: 'walls', kind: 'wall', size: [1.5, 1.5, 0.25], act: ['Meow', 'Shh, kitties'], build(g, p) { p.c = [[-0.38, 1.1], [0.38, 1.1], [-0.38, 0.38], [0.38, 0.38]].map(([x, y], i) => { disc(g, 0.35, 0.05, x, y, -0.09, PINK, gloss); disc(g, 0.29, 0.03, x, y, -0.055, '#fff6f8', gloss); const F = ['#d99a5a', '#8f8a94', '#f5f0e6', '#4a4048'][i], n = group(g, x, y - 0.03, -0.01); n.scale.z = 0.3; ball(n, 0.16, 0, 0, 0, F, { s: [1.1, 0.95, 1], rough: 1 }); [-1, 1].forEach((k) => { cyl(n, 0, 0.06, 0.13, k * 0.1, 0.1, 0, F, { seg: 4, rot: [0, 0, -k * 0.25] }); ball(n, 0.026, k * 0.06, 0.02, 0.15, i === 3 ? '#f4d34a' : INK); [0, 1].forEach((j) => cap(n, 0.004, 0.09, k * 0.13, -0.05 + j * 0.025, 0.17, i === 2 ? '#a89c8a' : '#ffffff', { rot: [0, 0, PI / 2 + k * j * 0.3] })); }); ball(n, 0.018, 0, -0.03, 0.17, C.pink); box(n, 0.16, 0.035, 0.05, 0, -0.17, 0.1, ['#d1487c', '#5a9ad0', '#8a5ab0', '#d1487c'][i], { r: 0.012 }); return n; }); }, tick(p, t, k) { p.c.forEach((n, i) => { n.rotation.z = sin(t * (1 + k * 7) + i * 1.5) * (0.08 + k * 0.14); }); } },
   { id: 'n_decree', name: 'Ministry decree', cat: 'walls', kind: 'wall', size: [1.5, 1.75, 0.2], build(g) { box(g, 1.5, 1.75, 0.1, 0, 0, -0.05, OAK, { r: 0.03 }); box(g, 1.28, 1.53, 0.02, 0, 0.11, 0.005, PAPER, { r: 0.006 }); label(g, 'BY ORDER OF\nTHE MINISTRY\nno fun\nwithout a permit\nin triplicate', 1.12, 1.1, 0, 0.98, 0.022, { ink: INK }); disc(g, 0.11, 0.03, 0.4, 0.28, 0.03, '#a3201f'); } },
-  { id: 'n_wanted', name: 'Wanted poster', cat: 'walls', kind: 'wall', size: [1.25, 1.75, 0.25], build(g, p) { box(g, 1.2, 1.7, 0.03, 0, 0.02, -0.1, '#d9c79a', { r: 0.008, rough: 1 }); label(g, 'WANTED', 0.95, 0.26, 0, 1.52, -0.08, { ink: INK }); box(g, 0.95, 0.95, 0.015, 0, 0.42, -0.08, '#8a8578', { r: 0.005 }); label(g, 'have you seen\nthis wizard?', 0.9, 0.28, 0, 0.21, -0.08, { ink: INK }); const n = group(g, 0, 0.98, -0.06); n.scale.set(0.72, 0.72, 0.1); p.h = face(n, 0, 0, 0, { hair: '#3a3838', style: 'long', skin: '#cfc9ba', beard: 0.05, stern: true }); }, tick(p, t) { p.h.rotation.z = sin(t * 3) * 0.13; p.h.scale.y = 1 + sin(t * 6) * 0.02; } },
+  {
+    id: 'n_wanted', name: 'Wanted poster', cat: 'walls', kind: 'wall', size: [1.25, 1.75, 0.25], act: ['Make him scream', 'Quiet!'], shriek: 0.5,
+    build(g, p) {
+      const s = p.s = group(g); box(s, 1.2, 1.7, 0.03, 0, 0.02, -0.1, '#d9c79a', { r: 0.008, rough: 1 }); label(s, 'WANTED', 0.95, 0.26, 0, 1.52, -0.08, { ink: INK }); box(s, 0.95, 0.95, 0.015, 0, 0.42, -0.08, '#8a8578', { r: 0.005 }); label(s, 'have you seen\nthis wizard?', 0.9, 0.28, 0, 0.21, -0.08, { ink: INK });
+      const n = p.n = group(s, 0, 0.98, -0.06); n.scale.set(0.72, 0.72, 0.1); const h = p.h = face(n, 0, 0, 0, { hair: '#3a3838', style: 'long', skin: '#cfc9ba', beard: 0.05, stern: true });
+      // only while he screams: a mouth with teeth, eyes squeezed shut, sound waves
+      const m = p.m = group(h, 0, -0.24, 0.43); ball(m, 0.15, 0, 0, 0, '#3a1d1f', { s: [0.85, 1, 0.3] }); ball(m, 0.075, 0, -0.075, 0.03, '#a8636a', { s: [1, 0.6, 0.4] }); box(m, 0.15, 0.035, 0.03, 0, 0.075, 0.03, '#f1ead6', { r: 0.01 });
+      p.shut = [-1, 1].map((k) => { const e = group(h, k * 0.15, 0.01, 0.42); ball(e, 0.075, 0, 0, -0.02, '#cfc9ba', { s: [1.1, 0.9, 0.5] }); [-1, 1].forEach((j) => box(e, 0.12, 0.024, 0.02, 0, j * 0.024 - 0.012, 0.03, INK, { r: 0.008, rot: [0, 0, -k * j * 0.42] })); return e; });
+      p.w = [0, 1, 2].map(() => tor(g, 1, 0.05, 0, 0.8, 0.1, '#fff3b8', { unlit: true, glow: 1, own: true, opacity: 0.9, shadow: false })); p.w.forEach((w) => { w.userData.effect = true; });
+    },
+    tick(p, t, k) {
+      if (k < 0.02) p.up = undefined; else p.up ??= t;
+      const c = t ? (t - (p.up ?? t)) % 2.6 : 0.6, y = k * smooth(c / 0.12) * smooth((1.7 - c) / 0.25), gasp = k * (c > 1.7 ? abs(sin((c - 1.7) * 7)) * 0.3 : 0), open = Math.max(y * (1 + sin(t * 30) * 0.1), gasp); // scream, gasp for air, again
+      p.h.rotation.z = sin(t * 3) * 0.13 * (1 - y) + y * sin(t * 13) * 0.24; p.h.rotation.x = -y * 0.12; p.h.scale.y = 1 + sin(t * 6) * 0.02 + y * 0.06;
+      p.n.scale.set(0.72 + y * 0.1, 0.72 + y * 0.1, 0.1 + y * 0.3); p.n.position.x = y * sin(t * 9) * 0.05; // he comes a little way out of the photograph
+      p.m.visible = open > 0.05; p.m.scale.set(0.75 + open * 0.35, open + 0.001, 1); p.shut.forEach((e) => { e.visible = y > 0.4; });
+      p.s.rotation.z = y * sin(t * 38) * 0.018; p.s.position.x = y * sin(t * 45) * 0.012;
+      p.w.forEach((w, i) => { const u = (c - 0.08 - i * 0.4) / 0.75, on = k > 0.3 && u > 0 && u < 1; w.visible = on; w.scale.setScalar(on ? 0.12 + u * 0.5 : 0.001); w.position.z = 0.12 + (on ? u * 0.12 : 0); w.material.opacity = on ? 0.85 * (1 - u) : 0; });
+    },
+  },
 ];
 
 const example = [

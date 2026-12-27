@@ -58,7 +58,19 @@ const catalog = [
     build(g, p) { const h = p.hu = group(g); person(h, p, { s: 1.2, hair: '#2f2830', style: 'long', beard: 0.05, robe: '#5a3048', front: '#c9bfae' }); [-1, 1].forEach((k) => box(p.body, 0.05, 0.7, 0.03, k * 0.17, 0.32, 0.31, '#7a4560', { r: 0.01, rot: [-0.18, 0, 0] })); p.dg = group(g); p.q = { seed: p.seed }; borrowed('d_fang').build(p.dg, p.q); const map = { '7b7d86': '#2f2b33', '9c9da5': '#45404a' }; p.dg.traverse((m) => { if (!m.isMesh) return; const c = map[m.material.color.getHexString()]; if (c) m.material = mat(c, { rough: 1 }); }); for (let i = 0; i < 10; i++) cap(p.q.b, 0.07, 0.12, cos(i * 2.4) * 0.2, 1.24 + (i % 3) * 0.04, 0.35 - i * 0.1, '#2f2b33', { rough: 1, rot: [-0.8, 0, cos(i * 2.4) * 0.5] }); p.pf = Array.from({ length: 10 }, () => ball(g, 0.1, 0, 0.8, 0, '#8a7f96', { opacity: 0.5, shadow: false })); p.dg.scale.setScalar(0.001); },
     tick(p, t, k) { const a = smooth(1 - k * 2), b = smooth(k * 2 - 1); p.hu.visible = a > 0.01; p.dg.visible = b > 0.01; p.hu.scale.setScalar(a + 0.001); p.dg.scale.setScalar(b * 0.88 + 0.001); borrowed('d_fang').tick(p.q, t, b); p.head.rotation.y = sin(t * 0.6 + p.seed) * 0.2; p.head.rotation.z = sin(t * 0.9) * 0.05; const f = sin(k * PI); p.pf.forEach((s, i) => { const c = i * 2.4; s.visible = f > 0.05; s.position.set(cos(c) * 0.5 * (0.4 + f), 0.5 + (i % 5) * 0.3, sin(c) * 0.5 * (0.4 + f)); s.scale.setScalar(0.32 * f + 0.001); }); },
   },
-  { ...borrowed('d_buckbeak'), id: 's_buckbeak', name: 'Buckbeak, in hiding', cat: 'people' },
+  {
+    ...borrowed('d_buckbeak'), id: 's_buckbeak', name: 'Buckbeak, in hiding', cat: 'people', act: ['Sit down', 'Stand up'],
+    build(g, p) { borrowed('d_buckbeak').build(g, p); p.thigh = p.hind.map((l, i) => { const n = group(l, i ? -0.1 : 0.1, 0, 0); ball(n, 0.33, 0, -0.1, 0.17, '#8d8278', { rough: 0.95, s: [0.72, 1.2, 1] }); return n; }); }, // thighs that only show when his legs are folded
+    tick(p, t, k) { // down on his haunches, front legs straight, like a very large and proud cat
+      const s = smooth(k), mix = (a, b) => a + (b - a) * s, move = sin(s * PI), q = t % 7, nod = s * smooth(q - 4) * smooth(6 - q); // now and then a polite nod
+      p.back.position.set(0, mix(1.22, 0.74), mix(-0.45, -0.5)); p.back.rotation.x = -0.75 * s;
+      p.hind.forEach((l, i) => { l.position.set((i ? 1 : -1) * mix(0.27, 0.4), mix(0.98, 0.2), mix(-0.9, -0.55)); l.rotation.x = -1.5 * s; l.rotation.y = (i ? 1 : -1) * 0.12 * s; l.scale.y = mix(1, 0.72); });
+      p.thigh.forEach((n) => { n.visible = s > 0.02; n.scale.setScalar(s + 0.001); });
+      p.tail.position.set(0, mix(1, 0.2), mix(-1.2, -1.05)); p.tail.rotation.x = mix(0.25, 1.3); p.tail.rotation.z = s * sin(t * 1.6) * 0.3;
+      p.n.position.y = 1.2 - s * 0.06; p.n.rotation.x = -0.1 * s + nod * 0.14 + move * 0.12; p.h.rotation.x = nod * 0.45 + sin(t * 0.8) * 0.05; p.h.rotation.y = sin(t * 0.5) * 0.35 * (1 - nod); p.h.rotation.z = s * sin(t * 0.37) * 0.14;
+      p.w.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (0.06 + sin(t * 1.3) * 0.04 + move * (0.7 + sin(t * 16) * 0.35)); }); // a flap for balance on the way down and up
+    },
+  },
   { id: 's_kreacher', name: 'Kreacher', cat: 'people', kind: 'floor', size: [1.25, 1.6, 1.1], alive: true, act: ['Mutter insults', '"Yes, Master"'], build(g, p) { const S = '#b9a88f'; person(g, p, { s: 0.68, skin: S, hair: 'none', brow: '#8a7a66', stern: true, robe: '#bdb092', sleeve: S }); elf(p.head, S); [-1, 1].forEach((k) => ball(p.head, 0.08, k * 0.44, 0.13, 0.05, '#efece2', { rough: 1 })); disc(p.body, 0.07, 0.03, 0, 0.72, 0.33, GILT, gilt); }, tick(p, t, k) { p.body.rotation.x = 0.13 + k * 0.12; p.head.rotation.x = 0.1 + k * abs(sin(t * 7)) * 0.12; p.head.rotation.y = sin(t * (0.5 + k * 1.5) + p.seed) * 0.35; [p.armL, p.armR].forEach((a, i) => { a.rotation.x = -0.45 - k * (0.9 + sin(t * 9 + i * PI) * 0.3); }); } },
   people('s_harry', 'Harry', { ...LOOKS.harry, robe: '#6d2f38', front: '#8f8a88', tie: null }),
   people('s_ron', 'Ron', { ...LOOKS.ron, robe: '#7a5230', front: '#c98a4a', tie: null }),
